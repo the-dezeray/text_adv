@@ -9,32 +9,54 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from terma.core.core import Core
 
-def apply_effect(core: "Core" , effect=None, duration=None , text=None) -> None:
+# Maps effect names to (icon, colour, hp_delta, description)
+EFFECT_DATA: dict = {
+    "frost":    ("\uf2dc", "cyan1",      -15, "are frozen in place, limbs stiff with cold."),
+    "cold":     ("\uf2dc", "cyan",       -10, "feel a biting chill seep into your bones."),
+    "burn":     ("\uf46a", "red1",       -25, "are engulfed in searing flames."),
+    "poison":   ("\uf0e2", "green",      -20, "feel venom coursing through your veins."),
+    "bleed":    ("\uf1b8", "red",        -18, "are bleeding heavily from your wounds."),
+    "shock":    ("\uf0e7", "yellow",     -20, "are struck by a bolt of lightning."),
+    "stun":     ("\uf0e7", "blue",        0,  "are dazed and stunned, unable to act."),
+    "regen":    ("\uf004", "green",      +20, "feel your wounds knitting together."),
+    "haste":    ("\uf554", "cyan",        0,  "feel a surge of speed course through you."),
+    "bless":    ("\uf005", "gold1",      +15, "feel divine energy fortify your body."),
+}
 
-    # Effect data
-    effect_name = "Frost"
-    target = "You"
-    description = "are frozen in place, limbs stiff with cold."
-    icon = ""  # Nerd Font: nf-weather-snowflake
-    color = "cyan1"
-    duration = 3
-    damage = -35
+DURATION_TURNS: dict = {
+    "short":  1,
+    "medium": 3,
+    "long":   5,
+}
 
 
-    # Create stylized content
-    title_text = Text(f"{icon} {effect_name.upper()}", style=f"bold {color}")
-    description_text = Text(f"{target} {description}", style="white")
-    damage_text = Text(f" {damage} HP", style="bold red")  # Nerd Font: nf-md-heart_broken
+def apply_effect(core: "Core", effect: str = "frost", duration: str = "medium", text: str = "", str: str = "") -> None:
+    """Apply a named status effect to the player.
 
-    # Optional extra info (like duration)
-    duration_text = Text(f" {duration} turns", style="dim")  # Nerd Font: nf-fa-hourglass_half
+    Looks up effect metadata, displays a styled panel, then calls
+    player.modify_attribute() so the HP delta is real.
+    """
+    effect = (effect or "frost").lower()
+    data = EFFECT_DATA.get(effect, EFFECT_DATA["frost"])
+    icon, color, hp_delta, description = data
 
-    # Table layout for clean structure
+    turn_count = DURATION_TURNS.get((duration or "medium").lower(), 3)
+
+    # Use the caller-supplied narrative text if provided, otherwise use the
+    # generic description from EFFECT_DATA.
+    narrative = str or text or f"You {description}"
+
+    # Build the display panel
+    title_text  = Text(f"{icon} {effect.upper()}", style=f"bold {color}")
+    desc_text   = Text(narrative, style="white")
+    hp_label    = "HP" if hp_delta <= 0 else "+HP"
+    damage_text = Text(f"\uf004 {hp_delta:+d} {hp_label}", style="bold red" if hp_delta < 0 else "bold green")
+    dur_text    = Text(f"\uf017 {turn_count} turns", style="dim")
+
     table = Table.grid(padding=(0, 1))
-    table.add_row(description_text)
-    table.add_row(damage_text, duration_text)
+    table.add_row(desc_text)
+    table.add_row(damage_text, dur_text)
 
-    # Build the final panel
     panel = Panel(
         Align.center(table),
         title=title_text,
@@ -43,19 +65,19 @@ def apply_effect(core: "Core" , effect=None, duration=None , text=None) -> None:
         subtitle_align="right",
         border_style=color,
         expand=True,
-        width=60
+        width=60,
     )
 
-    # Apply padding for vertical spacing
-    pretty_output = Align(Padding(panel,pad=(2,0,0,0)),align="center")
-
-    # Display
     core.console.clear_display()
-    core.console.print(pretty_output)
+    core.console.print(Align(Padding(panel, pad=(2, 0, 0, 0)), align="center"))
 
-    
+    # --- Actually mutate player state ---
+    if hp_delta != 0:
+        core.player.modify_attribute("hp", hp_delta, narrative)
+
     core.goto_next()
 
-def remove_effect(core: "Core", effect=None, duration=None, text: str="") -> None:
-    core.console.print(ui_text_panel(text=text))
+
+def remove_effect(core: "Core", effect: str = "", duration: str = None, text: str = "") -> None:
+    core.console.print(ui_text_panel(text=text or f"The {effect} effect fades."))
     core.goto_next()
