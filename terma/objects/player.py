@@ -65,8 +65,32 @@ class Player:
 
     def add_basic_skills(self):
         pass
-    def contact_with_trap(self, type: str, lvl: int)->None:
-        ...
+    def contact_with_trap(self, type: str, lvl: int) -> None:
+        """Apply damage from a trap.
+
+        Damage scales with trap level.  Certain trap types carry secondary
+        effects (poison, burn) in addition to the base HP hit.
+        """
+        # Base damage = 10 * level, capped at 80
+        base_damage = min(10 * max(lvl, 1), 80)
+
+        # Type-specific secondary penalty  (negative = loss, positive = none here)
+        secondary: dict = {
+            "fire":     ("hp",      -int(base_damage * 0.5)),  # extra burn damage
+            "poison":   ("mp",      -15),                       # drain MP
+            "spike":    ("hp",      -int(base_damage * 0.25)), # bleed follow-up
+            "electric": ("agility", -2),                        # slows
+            "ice":      ("agility", -1),                        # slows slightly
+        }
+
+        self.modify_attribute("hp", -base_damage, f"{type} trap lvl {lvl}")
+        logger.info(f"Trap '{type}' lvl {lvl}: -{base_damage} HP")
+
+        trap_key = (type or "").lower()
+        if trap_key in secondary:
+            attr, delta = secondary[trap_key]
+            self.modify_attribute(attr, delta, f"{type} trap secondary")
+            logger.info(f"Trap '{type}' secondary: {attr} {delta:+}")
     def add_basic_weapons(self):
         self.inventory.add(WeaponFactory.generate(name="shield"))
         self.inventory.add(WeaponFactory.generate(name="sword"))
