@@ -250,7 +250,7 @@ metdata:
   choices:
     - text: "Embrace the Labyrinth's wisdom and become its guardian"
       next_node: 20
-      function: "shop( core=core, text='you find youself in a shop', items=['sword','shield'], prices=[100,200])"
+      function: "shop( core=core, text='you find youself in a shop', level='mid', count=3)"
     - text: "Take what you've learned and seek the Shimmering Portal"
       next_node: 20
       function: null

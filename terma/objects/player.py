@@ -31,7 +31,7 @@ class Player:
 
         self.inventory = Inventory(dict.get("inventory", []))
 
-        #self.add_basic_weapons()
+        self.add_basic_weapons()
         #self.add_basic_skills()
         #self.add_basic_resistance()
         logger.info("Player created")
@@ -76,13 +76,7 @@ class Player:
     def add_basic_weapons(self):
         self.inventory.add(WeaponFactory.generate(name="shield"))
         self.inventory.add(WeaponFactory.generate(name="sword"))
-        self.inventory.add(WeaponFactory.generate(name="rusted_shiv"))
-        self.inventory.add(WeaponFactory.generate(name="bone_club"))
-        self.inventory.add(WeaponFactory.generate(name="gate_shield"))
-        self.inventory.add(WeaponFactory.generate(name="whip"))
-        self.inventory.add(WeaponFactory.generate(name="barbed_flail"))
-        self.inventory.add(WeaponFactory.generate(name="furnace_poker"))
-  
+    
   
     def is_revivable(self):
         return False

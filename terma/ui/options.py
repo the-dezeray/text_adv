@@ -99,6 +99,7 @@ def WEAPON(core,data):
                     disable_others=False,
                     core=core
     )
+
 def WEAPON2(core,data):
     """Creates a weapon option from provided data."""
     from terma.core.events.fight import deal_damage # Local import to prevent circular dependency
@@ -108,6 +109,25 @@ def WEAPON2(core,data):
                     # Pass the specific weapon to deal_damage
                     func=lambda w=weapon: core.player.inventory.add( w),
                     preview=core.console.show_weapon ,
+                    disable_others=False,
+                    core=core
+    )
+
+def WEAPON_SHOP(core,data):
+    """Creates a shop weapon option with price and buy logic."""
+    weapon, price = data
+    def buy():
+        if core.player.cash >= price:
+            core.player.cash -= price
+            core.player.inventory.add(weapon)
+            core.console.print(Text(f"Bought {weapon.name} for {price} gold!", style="bold green"))
+        else:
+            core.console.print(Text("Not enough gold!", style="bold red"))
+    return create_shop_weapon_option(
+                    weapon=weapon,
+                    price=price,
+                    func=buy,
+                    preview=core.console.show_weapon,
                     disable_others=False,
                     core=core
     )    
@@ -266,6 +286,42 @@ def create_mini_weapon_option(
         func=func,
         selectable=True,
         type="weapon", # Set type explicitly
+        preview=preview,
+        core=core,
+        disable_others=disable_others
+    )
+
+
+class ShopWeaponOption(CustomRenderable):
+    """UI representation for a shop weapon option with price."""
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.type: str = "weapon"
+
+    def render(self, style: str = "", left_padding: int = 0, core: Optional["Core"] = None) -> ConsoleRenderable:
+        indicator = "\uf0da"
+        display_text = f"{indicator} {self.text} "
+        from rich.style import Style
+        style = "dim green"
+        if self.selected:
+            style = Style(bgcolor="green", color="black")
+        return Padding(display_text, style=style, expand=True)
+
+
+def create_shop_weapon_option(
+    weapon: "Weapon",
+    price: int,
+    func: Callable,
+    preview: Optional[Callable] = None,
+    disable_others: bool = True,
+    core: Optional["Core"] = None
+) -> "ShopWeaponOption":
+
+    return ShopWeaponOption(
+        text=f"{weapon.name}                        [red]{weapon.damage}[/red] [cyan]{weapon.defence}[/cyan]  {weapon.rarity} {weapon.condition}  [yellow]{price}g[/yellow]",
+        func=func,
+        selectable=True,
+        type="weapon",
         preview=preview,
         core=core,
         disable_others=disable_others

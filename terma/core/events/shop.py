@@ -1,34 +1,34 @@
-from terma.ui.options import CustomRenderable,Option
-from rich.panel import Panel
-from terma.ui.options import GRID,WEAPON2
+from terma.ui.options import Option, GRID, WEAPON_SHOP
+from terma.objects.weapon import WeaponFactory
 from rich.rule import Rule
 from rich.text import Text
-from rich.style import Style
 from typing import TYPE_CHECKING
-from terma.util.logger import event_logger
+
 if TYPE_CHECKING:
     from terma.core.core import Core
-@event_logger
-def shop(core:"Core", level="normal", items=[], prices=[],text=''):
+
+
+def generate_price(weapon) -> int:
+    rarity = weapon.rarity or 1
+    return (weapon.damage + weapon.defence) * (rarity + 1)
+
+
+def shop(core: "Core", level="low", count=2, items=[], prices=[], text=''):
     core.console.clear_display()
-    core.console.print(                 
-        Rule(title="shop",style="cyan1")
-    )
-    
-    
+    core.console.print(Rule(title="shop", style="cyan1"))
+
     core.console.table.border_style = "green"
-    core.console.print(Text("a strange man approaches you and say welcome to my cavern",style="bold green"))
-    core.console.print((GRID(renderItem = WEAPON2, core=core,ary=core.player.inventory.weapons(type="attack"))))
-    core.console.print((GRID(renderItem = WEAPON2,core=core,ary=core.player.inventory.weapons(type="attack"))))
-    def go_to_shop():
+    core.console.print(Text("a strange man approaches you and says 'welcome to my cavern'", style="bold green"))
+    core.console.print(Text(f"Your gold: [yellow]{core.player.cash}[/yellow]", style="bold yellow"))
+
+    shop_weapons = WeaponFactory.generate_randomly(level, count)
+    shop_items = [(w, generate_price(w)) for w in shop_weapons]
+
+    core.console.print(GRID(renderItem=WEAPON_SHOP, core=core, ary=shop_items))
+
+    def leave_shop():
         core.console.clear_display()
         core.goto_next()
         core.console.table.border_style = None
-        
 
-
-    core.console.print(
-
-        Option(text="shop", func=go_to_shop)
-    )
-    
+    core.console.print(Option(text="leave shop", func=leave_shop))
