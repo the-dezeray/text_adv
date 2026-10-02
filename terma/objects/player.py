@@ -45,26 +45,20 @@ class Player:
         if trap != None:
             logger.info(f"trap invalid -CURRENT CHAPTER - {self.chapter_id}")
         pass
-    def modify_attribute(self,property:str,amount: int,text:str)-> None:
-        property_map: dict[str,int]     = {
-            "hp": self.hp,
-            "max_hp": self.max_hp,
-            "exp": self.exp,
-            "level": self.level,
-            "max_exp": self.max_exp,
-            "luck": self.luck,
-            "crit": self.crit,
-            "mp": self.mp,
-            "max_mp": self.max_mp,
-            "faith": self.faith,
-            "agility": self.agility,
-            "armor": self.armor,
+    def modify_attribute(self, property: str, amount: int, text: str = "") -> None:
+        MODIFIABLE = {
+            "hp", "max_hp", "exp", "level", "max_exp",
+            "luck", "crit", "mp", "max_mp", "faith",
+            "agility", "armor", "attack", "defense",
+            "speed", "cash", "charm", "dmg",
         }
-        if property in property_map:
-            property_map[property] += amount
-            logger.info(f"Player {property} modified by {amount} to {property_map[property]}")
+        if property in MODIFIABLE and hasattr(self, property):
+            old = getattr(self, property)
+            new = old + amount
+            setattr(self, property, new)
+            logger.info(f"Player {property} modified by {amount}: {old} -> {new}")
         else:
-            logger.error(f"Player {property} not found")
+            logger.error(f"Player attribute '{property}' not modifiable")
             
     def add_basic_resistance(self):
         pass
