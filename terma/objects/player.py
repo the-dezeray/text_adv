@@ -72,8 +72,26 @@ class Player:
         self.inventory.add(WeaponFactory.generate(name="sword"))
     
   
-    def is_revivable(self):
+    # Items whose presence in the inventory allow an automatic revive on death
+    REVIVE_ITEMS = {"phoenix_feather", "revive_potion", "elixir_of_life"}
+
+    def is_revivable(self) -> bool:
+        """Return True if the player has a revive item in their inventory."""
+        for item in self.inventory.items:
+            if getattr(item, "name", "").lower().replace(" ", "_") in self.REVIVE_ITEMS:
+                return True
         return False
+
+    def revive(self) -> None:
+        """Consume a revive item and restore the player to 50 % max HP."""
+        for item in list(self.inventory.items):
+            if getattr(item, "name", "").lower().replace(" ", "_") in self.REVIVE_ITEMS:
+                self.inventory.items.remove(item)
+                self.hp = max(1, self.max_hp // 2)
+                logger.info(f"Player revived using {item.name}, restored to {self.hp} HP")
+                return
+        # Safety fallback — should only be called after is_revivable() returned True
+        logger.error("revive() called but no revive item found")
     def get_attribute(self, key: str):
         if hasattr(self, key):
             return getattr(self, key)
