@@ -1,256 +1,252 @@
+"""fight.py — combat event."""
 from terma.ui.options import CustomRenderable, create_weapon_option
 from terma.objects.player import Player
-from terma.ui.options import Reward,GRID,WEAPON
+from terma.ui.options import Reward, GRID, WEAPON
 from terma.util.logger import logger, event_logger
 from typing import TYPE_CHECKING, Literal
-from terma.ui.options import ui_text_panel,Option
+from terma.ui.options import ui_text_panel, Option
+import random
+
 if TYPE_CHECKING:
     from terma.objects.item import Item
     from terma.core.core import Core
     from terma.objects.entities import entity
-    from terma.objects.weapon import Weapon
+    from terma.objects.weapon import Weapon, WeaponItem
 
 REWARDS = Literal["auto", None, "Item"]
-def deal_damage(core:"Core", weapon:"Weapon") -> None:
-    """Deals damage to the entity and updates the options list with the damage dealt.
 
-    Args:
-        core: The core game object containing game state.
-        weapon: The weapon used to deal damage.
-    Returns:
-        None
-    """
-    core.entity.hp -= weapon.damage
+# --- Status-effect display styles (icon, rich-style) ---
+STATUS_STYLES: dict = {
+    "bleed":     ("\U000F1B87", "red"),
+    "burn":      ("\U000F0238", "red1"),
+    "poison":    ("\U000F10DB", "green"),
+    "shock":     ("\U000F07A6", "yellow"),
+    "stun":      ("\U000F07A6", "blue"),
+    "slow":      ("\U000F005C", "red1"),
+    "vamperism": ("\U000F02D8", "dark_red"),
+    "holy":      ("\U000F0335", "gold1"),
+    "cursed":    ("\U000F04B4", "dim"),
+    "frost":     ("\U000F072A", "cyan"),
+    "extra_turn":("\U000F051F", "grey"),
+    "haste":     ("\U000F08FE", "cyan"),
+    "regen":     ("\U000F02D8", "bold green"),
+}
+
+# How much extra damage each weapon effect adds per hit
+EFFECT_DAMAGE: dict = {
+    "bleed":     5,
+    "burn":      8,
+    "poison":    6,
+    "shock":     10,
+    "stun":      0,
+    "slow":      0,
+    "vamperism": 0,   # heals attacker instead
+    "holy":      12,
+    "cursed":    15,
+}
+
+# Vamperism heals the attacker for this fraction of base damage
+VAMPERISM_LEECH = 0.15
+
+
+def _get_damage_color(dmg: int) -> str:
+    if dmg > 75:
+        return "bold bright_red"
+    elif dmg > 40:
+        return "red"
+    elif dmg > 20:
+        return "orange_red1"
+    return "dark_orange"
+
+
+def _apply_weapon_effects(core: "Core", weapon: "WeaponItem", base_damage: int) -> int:
+    """Apply weapon status effects and return total bonus damage."""
+    from rich.table import Table
+    from rich.panel import Panel
+    from rich.text import Text
+
+    if not weapon.effects:
+        return 0
+
+    bonus = 0
+    effect_cells = []
+
+    for effect in weapon.effects:
+        effect_val = effect.value if hasattr(effect, "value") else str(effect)
+        style_data = STATUS_STYLES.get(effect_val, ("\u2022", "white"))
+        icon, style = style_data
+
+        if effect_val == "vamperism":
+            heal = int(base_damage * VAMPERISM_LEECH)
+            core.player.modify_attribute("hp", heal, "vamperism leech")
+            effect_cells.append(Text(f"{icon} {effect_val.capitalize()} (+{heal}hp)", style=style))
+        else:
+            extra = EFFECT_DAMAGE.get(effect_val, 0)
+            bonus += extra
+            effect_cells.append(Text(f"{icon} {effect_val.capitalize()} (+{extra})", style=style))
+
+    if effect_cells:
+        tbl = Table.grid(padding=(0, 2))
+        for _ in effect_cells:
+            tbl.add_column(justify="left")
+        tbl.add_row(*effect_cells)
+        header = Text("\U000F025B Effects Inflicted:", style="dim italic")
+        core.console.print(Panel(tbl, title=header, title_align="left", border_style="dim"))
+
+    return bonus
+
+
+def deal_damage(core: "Core", weapon: "WeaponItem") -> None:
+    """Player attacks the entity with the given weapon; handles crit + effects."""
+    from rich.rule import Rule
+
+    base = weapon.damage
+    crit_triggered = False
+
+    # Crit check
+    if weapon.crit > 0 and random.randint(1, 100) <= weapon.crit:
+        base = int(base * 1.5)
+        crit_triggered = True
+
+    # Apply weapon effects, get bonus
+    bonus = _apply_weapon_effects(core, weapon, base)
+    total = base + bonus
+
+    core.entity.hp -= total
+
+    # Print attack summary
+    bar = "/" * min(total // 3, 20)
+    color = _get_damage_color(total)
+    crit_tag = " [bold yellow]\U000F0343 CRIT![/bold yellow]" if crit_triggered else ""
+    core.console.print(Rule(f"[\U0000F007] Player Turn", style="sky_blue1", align="left"))
     core.console.print(
-        ui_text_panel(text=f"[yellow]dealt[/yellow] {weapon.damage} damage")
+        ui_text_panel(text=f"\U000F0ECF Dealt [{color}]{total}[/] damage [{color}]{bar}[/]{crit_tag}")
     )
+
     _fight(core)
 
 
 @event_logger
 def fight(
     core: "Core",
-    entity: "entity",
+    entity: "entity" = None,
     repeat: int = 0,
     reward: REWARDS = None,
 ) -> None:
-    """
-    Initiates a fight sequence.
-
-    Args:
-        entity: The entity to fight against.
-        core: The core game object containing game state.
-    """
+    """Initiate a fight sequence against an entity."""
     if entity is None:
-        logger.info("entity is not defined in fight")
+        logger.info("fight(): entity is None, skipping")
+        return
 
-    else:
-        core.console.clear_display()
-        core.console.refresh()
-        core.move_on = False
-        core.entity = entity
-        core.player.turn = True
-        core.in_fight = True
-        core.console.initialize_fight_mode()
-        core.console.clear_display()
-        _fight(core)
-
-
-status_effect_styles = {
-    # Positive/Utility
-    "extra_turn": {"icon": "\U000F051F", "style": "bold grey"},      # 󰔟 nf-mdi-timelapse
-    "haste":      {"icon": "\U000F08FE", "style": "bold cyan"},       # 󰣾 nf-mdi-run_fast
-    "regen":      {"icon": "\U000F02D8", "style": "bold green"},      # 󰋘 nf-mdi-heart_pulse
-
-    # Negative/Damage Over Time
-    "burnt":     {"icon": "\U000F0238", "style": "red1"},    # 󰈸 nf-mdi-fire
-    "poisoned":  {"icon": "\U000F10DB", "style": "green"},        # 󱃛 nf-mdi-flask_poison
-    "bleeding":  {"icon": "\U000F1B87", "style": "red"},      # 󱮇 nf-mdi-water_opacity (looks like a drop)
-    "frost":     {"icon": "\U000F072A", "style": "cyan"},         # 󰜪 nf-mdi-snowflake (can be DoT or slow)
-
-    # Negative/Control & Debuff
-    "stunned":   {"icon": "\U000F07A6", "style": "blue"}, # 󰞦 nf-mdi-flash
-    "paralyzed": {"icon": "\U000F141E", "style": "blue"},         # 󱐞 nf-mdi-cancel
-    "blinded":   {"icon": "\U000F06D0", "style": "grey70"},         # 󰛐 nf-mdi-eye_off
-    "chilled":   {"icon": "\U000F005C", "style": "red1"},# 󰁜 nf-mdi-arrow_down_bold (representing slowness)
-    "shock":     {"icon": "\U000F07A6", "style": "yellow"}       # 󰞦 nf-mdi-flash (reusing flash for shock trigger)
-}
+    core.console.clear_display()
+    core.console.refresh()
+    core.move_on = False
+    core.entity = entity
+    core.player.turn = True
+    core.in_fight = True
+    core.console.initialize_fight_mode()
+    core.console.clear_display()
+    _fight(core)
 
 
-# Helper function (optional, place outside the main logic if preferred)
-def _get_damage_color(damage_amount):
-    """ Returns a Rich color style based on damage amount. """
-    if damage_amount > 75:
-        return "bold bright_red"
-    elif damage_amount > 40:
-        return "red"
-    elif damage_amount > 20:
-        return "orange_red1"
-    else:
-        return "dark_orange"
-
-# --- End of code block to paste back ---
-def hhhh(core):
-
-    # Import necessary Rich components
+def _victory(core: "Core") -> None:
+    """Handle post-victory: show loot from entity.droppable_items / entity.loot."""
     from rich.rule import Rule
-    from rich.text import Text
-    from rich.panel import Panel # Optional: for framing output
+    from terma.objects.weapon import WeaponFactory
+    from terma.objects.item import ItemFactory
 
-    # --- Player Action ---
-    # nf-fa-user (U+F007)  | nf-mdi-sword (U+F04E9) 󰓩 | nf-mdi-skull (U+F04B4) 󰒴 (Goblin)
-    player_icon = "\uf007"
-    attack_icon = "\U000F04E9"
-    target_icon = "\U000F04B4" # Assuming Goblin is represented by skull
-    target_name = "Goblin"
-    damage_amount = 45
+    core.console.clear_display()
+    core.console.print(Rule("[bold green]\U000F092E Victory![/bold green]", style="green"))
 
-    # 1. Rule to start the player's action sequence
-    core.console.print(Rule(f"[bold sky_blue1]{player_icon} Player Turn[/]", style="sky_blue1", align="left"))
+    entity = core.entity
+    dropped: list = []
 
-    # 2. Descriptive Attack Text
-    attack_text = ui_text_panel(text = f"You lunge, {attack_icon} striking the {target_icon}[bold red]{target_name}[/bold red]!")
-    core.console.print(attack_text)
+    # Try droppable_items dict first  {"sword": 0.8, "bat": 0.4}
+    if entity.droppable_items:
+        for item_name, chance in entity.droppable_items.items():
+            roll = random.random()
+            if roll <= float(chance):
+                weapon = WeaponFactory.generate(name=item_name)
+                if weapon:
+                    core.player.inventory.add(weapon)
+                    dropped.append(weapon.name)
+                else:
+                    item = ItemFactory.generate(name=item_name)
+                    if item:
+                        core.player.inventory.add(item)
+                        dropped.append(item.name)
 
-    # 3. Damage Report - With Visual Bar
-    #    Adjust the number of blocks based on damage or target HP%
-    #    Here, we'll use a fixed number for simplicity, but you could scale it.
-    damage_bar_char = "/" # U+2588 Full Block
-    bar_length = 15 # Example length
-    damage_bar = damage_bar_char * bar_length
-    # nf-mdi-heart_broken (U+F0ECF) 󰻏
-    damage_icon = "\U000F0ECF"
-    core.console.print(
-        ui_text_panel(text = f"{damage_icon} Dealt [bold bright_red]{damage_amount}[/] damage! [{_get_damage_color(damage_amount)}]{damage_bar}[/]")
-    )
-    # --- Start of section to replace ---
-
-    # 4. Effects Applied - Displayed in one row within a panel using a Table
-    effects_applied = {"frost": 1, "stunned": 2, "blinded": 1, "bleeding": 1, "chilled": 1}  # Example effects
-    g =[]
-    if effects_applied:
-        from rich.table import Table
-        from rich.panel import Panel
-
-        # Create a table with no headers and no borders
-        effects_table = Table.grid(padding=(0, 2))  # Slight horizontal padding between effects
-        effects_table.expand = False
-
-        # Add each effect as a column cell
-        for effect, value in effects_applied.items():
-            details = status_effect_styles.get(effect)
-            if details:
-                icon = details["icon"]
-                style = details["style"]
-                effect_text = Text(f"{icon} {effect.capitalize()} ({value})", style=style)
+    # Fall back to entity.loot list  ["sword", "bat"]
+    elif entity.loot:
+        for item_name in entity.loot:
+            weapon = WeaponFactory.generate(name=item_name)
+            if weapon:
+                core.player.inventory.add(weapon)
+                dropped.append(weapon.name)
             else:
-                # Fallback style for unknown effects
-                effect_text = Text(f"{effect.capitalize()} ({value})", style="dim")
-            effects_table.add_column(justify="left")
-            effects_table.columns[-1].header = ""
-            g.append(effect_text)
-        effects_table.add_row(*g)
-        # Create a header text with icon
-        effects_header_icon = "\U000F025B"
-        header = Text(f"{effects_header_icon} Effects Inflicted:", style="dim italic")
+                item = ItemFactory.generate(name=item_name)
+                if item:
+                    core.player.inventory.add(item)
+                    dropped.append(item.name)
 
-        # Wrap the row of effects in a panel
-        effects_panel = Panel(effects_table, title=header, title_align="left", border_style="dim")
+    if dropped:
+        loot_str = ", ".join(f"[yellow]{n}[/yellow]" for n in dropped)
+        core.console.print(ui_text_panel(text=f"\U000F1178 Loot: {loot_str}"))
+    else:
+        core.console.print(ui_text_panel(text="\U000F1178 The enemy dropped nothing."))
 
-        # Append the panel to the core options
-        core.console.print(effects_panel)
+    # Grant XP
+    xp = getattr(entity, "xp_value", None) or (getattr(entity, "level", 1) * 10)
+    core.player.modify_attribute("exp", xp, "combat victory")
+    core.console.print(ui_text_panel(text=f"\U000F0400 Gained {xp} XP"))
+
+    core.in_fight = False
+    core.console.print(Option(text="Proceed", func=lambda: core.goto_next(), next_node=core.next_node))
 
 
-        # --- End of section to replace ---
-        # 5. Special Events - Like Extra Turn from Shock
-        shock_details = status_effect_styles.get("shock")
-        extra_turn_details = status_effect_styles.get("extra_turn")
-
-        # Example: Assume shock always grants an extra turn for this demo
-        shock_triggered = True # Set this based on actual game logic
-
-        if shock_triggered and shock_details and extra_turn_details:
-            shock_icon = shock_details["icon"]
-            shock_style = shock_details["style"]
-            extra_turn_icon = extra_turn_details["icon"]
-            extra_turn_style = extra_turn_details["style"]
-
-            # Combine Shock trigger and Extra Turn result
-            # nf-mdi-lightning_bolt (U+F0341) 󰍡 (alternative to flash)
-            event_icon = "\U000F0341"
-            extra_turn_line = ui_text_panel(text = f"{event_icon} [{shock_style}]Shock[/] ripples through the enemy! You gain an {extra_turn_icon}[{extra_turn_style}] Extra Turn![/]")
-        
-            line =  f"{event_icon} [{shock_style}]Impact[/] Skull Fructure  INCAPABLE OF CASTING MAGICAL SPELLS FOR 2 TURNS  [red1]BLEED [/red1]"
-            core.console.print(Panel(renderable=line, title="Shock Triggered", border_style="yellow",title_align="left"))
-
-            core.console.print(extra_turn_line)
-        # Add elif/else for other potential special events (crits, misses, etc.)
-
-        # 6. End of Player Action Rule
-        core.console.print(Rule(style="sky_blue1"))    
 def _fight(core: "Core") -> None:
-    """
-    Handles the fight logic, alternating turns between the player and the entity.
-
-    Args:
-        core: The core game object containing game state.
-    """
+    """One tick of the fight loop — alternates player/enemy turns."""
     player: Player = core.player
     entity = core.entity
 
-    # Clear previous renderables but keep the layout structure
     core.console.clear_display()
-    
-    # Display fight status
+
     from rich.rule import Rule
-    from rich.text import Text
-    
-    # Show player and entity status
-    status_text = f"[bold green]Player HP: {player.hp}[/bold green] | [bold red]Enemy HP: {entity.hp}[/bold red]"
-    core.console.print(Rule(status_text, style="bold white"))
-    
-    # Display turn information
-    turn_text = "[bold blue]Your Turn[/bold blue]" if player.turn else "[bold red]Enemy Turn[/bold red]"
-    core.console.print(ui_text_panel(text=turn_text))
+
+    status = (
+        f"[bold green]Player HP: {player.hp}[/bold green] | "
+        f"[bold red]Enemy HP: {entity.hp}[/bold red]"
+    )
+    core.console.print(Rule(status, style="bold white"))
+
+    turn_label = "[bold blue]Your Turn[/bold blue]" if player.turn else "[bold red]Enemy Turn[/bold red]"
+    core.console.print(ui_text_panel(text=turn_label))
 
     if player.turn:
-        # Player's turn
         core.console.print(ui_text_panel(text="Choose your weapon:"))
         ary = player.inventory.weapons(type="attack")
-     
-
-        core.console.print(GRID(ary=ary, core=core,renderItem=WEAPON))
-        
-        # End player's turn
+        core.console.print(GRID(ary=ary, core=core, renderItem=WEAPON))
         player.turn = False
         entity.turn = True
 
     else:
-        # Enemy's turn
-        core.console.print(ui_text_panel(text="You prepare to defend"))
+        core.console.print(ui_text_panel(text="Brace for the enemy's strike…"))
         ary = player.inventory.weapons(type="defence")
         core.console.print(GRID(ary=ary, core=core, renderItem=WEAPON))
 
-        # Enemy attacks
+        # Enemy attacks player
         entity.deal_damage(player)
         entity.turn = False
         player.turn = True
 
-    # Check for game over conditions
+    # --- Win/loss checks ---
     if player.hp <= 0:
         if player.is_revivable():
             player.revive()
         else:
             core.console.print(ui_text_panel(text="[bold red]You have been defeated![/bold red]"))
             core.in_fight = False
-            return
+        return
 
     if entity.hp <= 0:
-        core.console.clear_display()
-        core.console.print(ui_text_panel(text="[bold green]Victory![/bold green] You attained the [red]sword of death![/red]"))
-        from terma.objects.weapon import WeaponFactory
-        w = WeaponFactory.generate(name="sword")
-        core.player.inventory.add(w)
-        core.console.print(Option(text="proceed", func=lambda: core.goto_next(), next_node=core.next_node))
-        core.in_fight = False
-
+        _victory(core)
