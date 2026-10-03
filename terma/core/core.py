@@ -88,7 +88,7 @@ class Core:
 
                 
         
-        self.sound_player = SoundPlayer(enable=False)
+        self.sound_player = SoundPlayer(enable=False)  # re-initialized after config loads in _post_initialize
 
          
 
@@ -157,6 +157,11 @@ class Core:
             saved_game = load_yaml_file(asset("saves","save_game.yaml"))
             self.player = Player(saved_game["player"])
 
+            # Respect the mute flag from config settings
+            mute: bool = config.get("settings", {}).get("mute", False)
+            sound_enabled = not mute
+            self.sound_player = SoundPlayer(enable=sound_enabled)
+            logger.info(f"SoundPlayer initialized: enabled={sound_enabled} (mute={mute})")
 
         else:
                 logger.error("Invalid configuration file, using default settings")
