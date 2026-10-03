@@ -247,7 +247,7 @@ class Core:
         save_last_accessed()
 
         self.config["current_stories"] = current_game
-        write_yaml_file("data/config.yaml", self.config)
+        write_yaml_file(asset("config","config.yaml"), self.config)
         game_state = {
             "chapter_id": self.chapter_id,
             "in_fight": self.in_fight,
@@ -257,7 +257,7 @@ class Core:
             "next_node": self.next_node,
             "story_name": self.game_engine.story_name,
         }
-        write_yaml_file("data/save_game.yaml", game_state)
+        write_yaml_file(asset("saves","save_game.yaml"), game_state)
     def load_story(story:Story):
         ...
     def continue_game(self) -> None:
