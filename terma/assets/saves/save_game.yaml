@@ -15,7 +15,7 @@ player:
   dmg: 0
   exp: 70
   faith: 0
-  hp: 100
+  hp: -20
   inventory:
   - condition: null
     crit: 0
@@ -150,6 +150,306 @@ player:
     description: simple sword
     effects: []
     name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 23
+    cursed: false
+    damage: 30
+    defence: 0
+    description: simple sword
+    effects: []
+    name: sword
+    rarity: null
+    type: weapon
+  - condition: null
+    crit: 0
+    cursed: false
+    damage: 0
+    defence: 10
+    description: a simple shield
+    effects: []
+    name: shield
     rarity: null
     type: weapon
   - condition: null

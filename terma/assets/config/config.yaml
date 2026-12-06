@@ -2,29 +2,33 @@ USER_NAME: player1
 attempted_stories:
 - id: 1
 current_stories:
-- current_node: 1
-  file_path: gemini_story.yaml
-  id: 1
 - current_node: '9'
   file_path: gemini_story.yaml
   id: the path
-  last_accessed: 1763643828
+  last_accessed: 1796124644
+- current_node: '9'
+  file_path: gemini_story.yaml
+  id: the path
+  last_accessed: 1795127631
 keymaps:
-  backspace: "backspace"
+  backspace: "\x7F"
   command_mode: ':'
-  enter: "enter"
+  enter: '
+
+    '
   go_back: p
   help: H
   i: a
   keybindings: '?'
   log: L
   menu: m
-  move_down: "down"
-  move_left: "left"
-  move_right: "right"
-  move_up: "up"
+  move_down: "\e[B"
+  move_left: "\e[D"
+  move_right: "\e[C"
+  move_up: "\e[A"
   quit: q
   show_inventory: i
+  show_settings: s
 settings:
   color: false
   menu: false
@@ -39,7 +43,6 @@ vim:
     back: esc
     backspace: handle_backspace
     down: j
- 
     left: h
     quit: q
     right: l

@@ -238,17 +238,24 @@ class Core:
 
         sys.exit(0)
     def save_game(self)->None:
-        current_game = self.config["current_stories"]
+        current_game = self.config.get("current_stories") or []
+        if not isinstance(current_game, list):
+            current_game = []
+
+        story_entry = {
+            "id": self.game_engine.story_name,
+            "last_accessed": int(time.time()),
+            "current_node": self.game_engine.current_node_id,
+            "file_path": getattr(self.game_engine, "story_file", "gemini_story.yaml"),
+        }
+
         def save_last_accessed():
             for i in current_game:
-                if i["id"] == self.game_engine.story_name:
-                    i["last_accessed"] = int(time.time())
+                if i.get("id") == story_entry["id"] or i.get("file_path") == story_entry["file_path"]:
+                    i.update(story_entry)
                     return
-            current_game.append({
-                "id": self.game_engine.story_name,
-                "last_accessed": int(time.time()),
-                "current_node": self.game_engine.current_node_id
-            })
+            current_game.append(story_entry)
+
         save_last_accessed()
 
         self.config["current_stories"] = current_game
@@ -285,11 +292,7 @@ class Core:
         from rich.rule import Rule
         title = "[b green]\uf1bb Deep Forest[/b green]"
         self.console.print(Rule(title=title, align="left", style="cyan"))
-        
-        # Display chapter text
-        from rich.text import Text
-        ui_text = Text(text=current_node.text, justify="full")
-        self.console.print(Padding(ui_text))
+
         
         # Display choices
         from terma.ui.options import Option,CHOICE

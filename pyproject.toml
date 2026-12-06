@@ -28,6 +28,8 @@ project-includes = [
     "**/*.py*",
     "**/*.ipynb",
 ]
+# Resolve imports against the uv-managed Linux venv in this repo.
+python-interpreter = ".venv/bin/python"
 
 [dependency-groups]
 dev = [

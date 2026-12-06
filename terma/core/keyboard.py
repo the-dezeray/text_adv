@@ -79,13 +79,17 @@ class KeyboardControl:
             "reload_files": self.core.reload_files,
             "keybindings": self.show_keybindings,
             "stats": self._handle_stats,
-            "show_settings": self._handle_settings, 
+            "show_settings":lambda:  self.show_settings_v2(), 
             "menu": lambda:  show_main_menu(self.core),
             "show_inventory": lambda: show_inventory(self.core),
             'quit': self.handle_escape,
             "command_mode": self.handle_command_mode,
             "go_back": self.core.console.back
         }
+    def show_settings_v2(self):
+        show_main_menu(self.core)
+        from terma.ui.menus.settings import show_settings_menu
+        show_settings_menu(self.core)
 
     def show_keybindings(self):
 

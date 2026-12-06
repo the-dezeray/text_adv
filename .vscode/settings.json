@@ -1,5 +1,27 @@
 {
+    // ---------------------------------------------------------------------
+    // This project lives inside WSL, so it must be opened with
+    // "WSL: Connect to WSL" (green button in the bottom-left corner).
+    // Do NOT open it as a Windows folder via \\wsl.localhost\...
+    // ---------------------------------------------------------------------
+
+    // uv created the real Linux virtualenv at .venv (Python 3.13).
+    // .venv-1 is a stale, empty Windows venv and must not be used.
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.terminal.activateEnvInCurrentTerminal": true,
+
+    // Only look for the uv venv, so VS Code never picks .venv-1 again.
+    "python-envs.workspaceSearchPaths": [
+        ".venv"
+    ],
+    "terminal.integrated.defaultProfile.linux": "bash",
+
+    // Pyrefly (meta.pyrefly) is the type checker configured in
+    // [tool.pyrefly] in pyproject.toml. Keep Pylance's server off so you
+    // don't get duplicate "missing import" diagnostics from two checkers.
+    "python.languageServer": "None",
+
     "IDX.aI.enableInlineCompletion": true,
-    "IDX.aI.enableCodebaseIndexing": true,
-    "python.languageServer": "None"
+    "IDX.aI.enableCodebaseIndexing": true
 }

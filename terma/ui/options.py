@@ -556,17 +556,14 @@ class StoryTextOption(CustomRenderable):
         self.type = "menu" # Ensure type is set
 
     def render(self, style: str = "", left_padding: int = 0, core: Optional["Core"] = None) -> ConsoleRenderable:
-
-        ctext = self.text # Example font
-        style = "dim grey93"
+        ctext = self.text
         if self.selected:
-            from rich.style import Style
-            style = Style(bold=True,bgcolor="green",color="black")
-            ctext ="> " + self.text
+            style = "bold black on green"
+            ctext = "> " + self.text
         else:
-            style = "dim grey93" #
-        
-        return Padding(Align.center(f"[{style}]{ctext}[/{style}]"),pad=(0,0,0,0))
+            style = "dim grey93"
+
+        return Padding(Align.center(f"[{style}]{ctext}[/]"), pad=(0, 0, 0, 0))
         
 
 

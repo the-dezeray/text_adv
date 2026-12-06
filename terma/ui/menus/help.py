@@ -1,3 +1,4 @@
+from terma.ui.layouts.factory import LayoutType
 from terma.ui.options import VolumeOption
 from rich.padding import Padding
 from PIL.ImageMath import lambda_eval
@@ -16,7 +17,7 @@ def show_help(core):
     core.console.clear_display()
     from terma.ui.options import MinimalMenuOption
     menu: List[MinimalMenuOption] = []
-    core.console._transtion_layout("INVENTORY")
+    core.console._transtion_layout(LayoutType.INVENTORY)
     
     core.console.print(menu)
     core.console.layout = "INVENTORY"

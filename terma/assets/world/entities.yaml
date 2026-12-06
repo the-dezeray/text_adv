@@ -1,4 +1,147 @@
 snake:
-  level : 1
-starlight_guardian:
+  name: "Snake"
   level: 1
+  max_hp: 20
+  hp: 20
+  attack: 8
+  defense: 1
+  agility: 5
+  crit: 5
+  speed: 15
+  luck: 10
+  resistances: {}
+  active_effects: []
+  droppable_items: {"bone": 0.3, "venom_sac": 0.15}
+  loot: ["bone"]
+  xp_value: 10
+  archetype: "brute"
+
+starlight_guardian:
+  name: "Spectral Guardian"
+  level: 7
+  max_hp: 120
+  hp: 120
+  attack: 18
+  defense: 8
+  agility: 12
+  crit: 12
+  speed: 20
+  luck: 12
+  resistances: {"holy": 0.2}
+  active_effects: []
+  droppable_items: {"star_shard": 0.4, "void_shards": 0.15}
+  loot: ["star_shard"]
+  xp_value: 70
+  archetype: "caster"
+
+# Archetype examples for procedurally generated enemies
+
+brute:
+  name: "Brute"
+  level: 3
+  max_hp: 60
+  hp: 60
+  attack: 14
+  defense: 5
+  agility: 3
+  crit: 8
+  speed: 12
+  luck: 10
+  resistances: {}
+  active_effects: []
+  droppable_items: {"club": 0.5, "trophy": 0.2}
+  loot: ["club"]
+  xp_value: 30
+  archetype: "brute"
+
+skirmisher:
+  name: "Skirmisher"
+  level: 3
+  max_hp: 35
+  hp: 35
+  attack: 10
+  defense: 2
+  agility: 14
+  crit: 10
+  speed: 22
+  luck: 12
+  resistances: {}
+  active_effects: []
+  droppable_items: {"dagger": 0.5, "cloth": 0.3}
+  loot: ["dagger"]
+  xp_value: 30
+  archetype: "skirmisher"
+
+caster:
+  name: "Mystic"
+  level: 3
+  max_hp: 28
+  hp: 28
+  attack: 6
+  defense: 3
+  agility: 8
+  crit: 6
+  speed: 14
+  luck: 14
+  resistances: {"fire": 0.2, "cold": 0.1}
+  active_effects: []
+  droppable_items: {"spellbook": 0.3, "mana_crystal": 0.1}
+  loot: ["spellbook"]
+  xp_value: 30
+  archetype: "caster"
+
+# Higher-level archetypes for endgame content
+
+brute_high:
+  name: "Iron Brute"
+  level: 8
+  max_hp: 160
+  hp: 160
+  attack: 26
+  defense: 12
+  agility: 5
+  crit: 15
+  speed: 16
+  luck: 10
+  resistances: {"physical": 0.1}
+  active_effects: []
+  droppable_items: {"battle_axe": 0.4, "iron_trophy": 0.15}
+  loot: ["battle_axe"]
+  xp_value: 150
+  archetype: "brute"
+
+skirmisher_high:
+  name: "Swift Assassin"
+  level: 8
+  max_hp: 85
+  hp: 85
+  attack: 16
+  defense: 4
+  agility: 24
+  crit: 18
+  speed: 30
+  luck: 16
+  resistances: {"poison": 0.15}
+  active_effects: []
+  droppable_items: {"assassin_dagger": 0.4, "silk_cloak": 0.2}
+  loot: ["assassin_dagger"]
+  xp_value: 150
+  archetype: "skirmisher"
+
+caster_high:
+  name: "Arcane Lich"
+  level: 8
+  max_hp: 130
+  hp: 130
+  attack: 12
+  defense: 10
+  agility: 10
+  crit: 10
+  speed: 18
+  luck: 18
+  resistances: {"fire": 0.3, "cold": 0.2, "poison": 0.25}
+  active_effects: []
+  droppable_items: {"necronomicon": 0.25, "lich_soul": 0.1}
+  loot: ["necronomicon"]
+  xp_value: 150
+  archetype: "caster"

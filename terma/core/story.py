@@ -81,21 +81,63 @@ class StoryGraph:
 
 class GameEngine:
     """Manages the game's story and state."""
-    def __init__(self, story_path: str | Path):
-        story_path = asset("stories","gemini_story.yaml")
-        self.story_data = self.load_yaml(story_path)
-        self.metadata = self.story_data.pop("metadata", {})
+    def __init__(self, story_path: str | Path = "gemini_story.yaml"):
+        self.story_data: Dict[str, Any] = {}
+        self.metadata: Dict[str, Any] = {}
         self.story_name = "the path"
-        self.story = StoryGraph(self.story_data)
+        self.story_file = "gemini_story.yaml"
+        self.story = StoryGraph({})
         self.current_node_id = "0"  # Default starting point
         self.temp_story: Optional[StoryGraph] = None
+
+        if isinstance(story_path, Path):
+            file_name = story_path.name
+        else:
+            file_name = str(story_path)
+            if "/" in file_name or "\\" in file_name:
+                file_name = Path(file_name).name
+        self.load_story_file(file_name)
+
+    def load_story_file(self, file_name: str, current_node: str = "0", story_name: Optional[str] = None) -> bool:
+        """Load a story YAML file from the stories assets directory and set engine state."""
+        try:
+            story_path = asset("stories", file_name)
+            data = self.load_yaml(story_path)
+            if not data:
+                logger.error(f"Story file '{file_name}' is empty or could not be loaded")
+                return False
+
+            self.story_data = dict(data)
+            self.metadata = self.story_data.pop("metadata", {}) if isinstance(self.story_data.get("metadata"), dict) else {}
+            self.story = StoryGraph(self.story_data)
+            self.temp_story = None
+            self.story_file = file_name
+
+            if story_name:
+                self.story_name = story_name
+            else:
+                self.story_name = self.metadata.get("title") or Path(file_name).stem
+
+            self.current_node_id = str(current_node) if str(current_node) in self.story.nodes else "0"
+            logger.info(f"Loaded story '{self.story_name}' from {file_name} at node {self.current_node_id}")
+            return True
+        except Exception as e:
+            logger.error(f"Error loading story file {file_name}: {e}")
+            return False
+
     def load_save(self, save: Story) -> Dict[str, Any]:
-        try: 
-            file_name = save["file_path"]
-            story_path = asset("stories",file_name)
-            data = self.load_yaml(story_path = story_path)
-            logger.info(f"Story loaded successfully from {save}")
-            return data
+        """Load and apply a saved story state."""
+        try:
+            file_name = save.get("file_path") or save.get("id") or "gemini_story.yaml"
+            if not str(file_name).endswith((".yaml", ".yml")):
+                file_name = f"{file_name}.yaml"
+            current_node = str(save.get("current_node", "0"))
+            story_name = save.get("id")
+            ok = self.load_story_file(str(file_name), current_node=current_node, story_name=str(story_name) if story_name else None)
+            if not ok:
+                return {}
+            logger.info(f"Story loaded successfully from save: {save}")
+            return self.story_data
         except Exception as e:
             logger.error(f"Error loading story from {save}: {e}")
             return {}

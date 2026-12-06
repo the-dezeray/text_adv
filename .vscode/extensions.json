@@ -1,0 +1,9 @@
+{
+    "recommendations": [
+        "ms-vscode-remote.remote-wsl",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "meta.pyrefly",
+        "charliermarsh.ruff"
+    ]
+}

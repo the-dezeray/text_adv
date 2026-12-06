@@ -11,9 +11,12 @@ class EffectType(Enum):
     STUN = "stun"
     BURN = "burn"
     SLOW = "slow"
+    POISON = "poison"
+    FROST = "frost"
     VAMPERISM = "vamperism"
     SHOCK = "shock"
     HOLY = "holy"
+    CURSED = "cursed"
 
 
 
