@@ -17,20 +17,6 @@ class AboutScreen(ModalScreen[None]):
         Binding("enter", "dismiss_about", "Close"),
     ]
 
-    CSS = """
-    AboutScreen {
-        align: center middle;
-    }
-
-    #about-box {
-        width: 62;
-        height: auto;
-        padding: 1 2;
-        border: round #d9a441;
-        background: #11161d;
-    }
-    """
-
     def compose(self) -> ComposeResult:
         with Container(id="about-box"):
             yield Static("TERMA", id="about-title")

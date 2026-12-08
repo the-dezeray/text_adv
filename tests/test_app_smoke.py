@@ -3,6 +3,7 @@
 import asyncio
 
 from terma.app.app import TermAApp
+from terma.app.screens.story import StoryScreen
 from terma.game.session import GameSession
 
 
@@ -35,14 +36,43 @@ def test_app_smoke_title_to_story():
             await pilot.pause()
             assert type(app.screen).__name__ == "MainMenuScreen"
 
-            await pilot.press("enter")  # New Game
+            await pilot.press("down")  # continue -> new game
+            await pilot.press("enter")
             await pilot.pause(0.2)
-            assert type(app.screen).__name__ == "StoryScreen"
-            assert app.screen.query_one("#choices").option_count == 1
+            assert isinstance(app.screen, StoryScreen)
+            story: StoryScreen = app.screen
+            assert story.session.node is not None
+            assert story.session.node.id == "0"
+            assert story._selected == 0
 
             await pilot.press("enter")  # first choice
             await pilot.pause(0.2)
-            header = app.screen.query_one("#story-header")
-            assert "Obsidian" in header.visual.plain
+            assert story.session.node is not None
+            assert story.session.node.id == "1"
+            assert story._selected == 0
+
+    asyncio.run(run())
+
+
+def test_story_document_contains_text_and_choices():
+    async def run() -> None:
+        app = TermAApp()
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            await pilot.press("down")  # continue -> new game
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+
+            story = app.screen
+            assert isinstance(story, StoryScreen)
+            table = story.query_one("#story-doc").visual._renderable
+            # narration row, blank row, one choice row
+            assert table.row_count == 3
+
+            await pilot.press("down")
+            await pilot.pause(0.1)
+            assert story._selected == 0  # single choice wraps to itself
 
     asyncio.run(run())

@@ -1,13 +1,13 @@
-/* TermA Textual theme */
+/* TermA Textual theme - modelled on the old Rich UI */
 
 Screen {
-    background: #0d1117;
-    color: #d6d6d6;
+    background: #0a0a0a;
+    color: #c8c8c8;
 }
 
 Footer {
-    background: #161b22;
-    color: #8b949e;
+    background: #0a0a0a;
+    color: #666666;
 }
 
 /* -- title ---------------------------------------------------------- */
@@ -20,14 +20,13 @@ TitleScreen {
     width: 62;
     height: auto;
     padding: 1 2;
-    border: double #d9a441;
-    background: #11161d;
+    background: transparent;
 }
 
 #title-banner {
     width: 100%;
     text-align: center;
-    color: #d9a441;
+    color: #00d75f;
     text-style: bold;
 }
 
@@ -41,14 +40,14 @@ TitleScreen {
 #title-hint {
     width: 100%;
     text-align: center;
-    color: #e6edf3;
+    color: #c8c8c8;
     margin-top: 2;
 }
 
 #title-version {
     width: 100%;
     text-align: right;
-    color: #484f58;
+    color: #444444;
     margin-top: 1;
 }
 
@@ -59,111 +58,86 @@ MainMenuScreen {
 }
 
 #menu-box {
-    width: 58;
+    width: 44;
     height: auto;
-    padding: 1 2;
-    border: round #30363d;
-    background: #11161d;
+    padding: 0 1;
+    background: transparent;
 }
 
 #menu-heading {
     width: 100%;
     text-align: center;
-    color: #d9a441;
+    color: #00d75f;
     text-style: bold;
 }
 
 #menu-subheading {
     width: 100%;
     text-align: center;
-    color: #8b949e;
+    color: #666666;
     margin-bottom: 1;
 }
 
 #main-menu {
     height: auto;
-    max-height: 8;
+    max-height: 7;
     background: transparent;
     border: none;
     padding: 0;
 }
 
 #main-menu > .option-list--option {
+    color: #8b949e;
     padding: 0 1;
 }
 
 #main-menu > .option-list--option-highlighted {
-    background: #d9a441;
-    color: #0d1117;
+    color: #00d75f;
     text-style: bold;
+    background: transparent;
 }
 
 /* -- story ---------------------------------------------------------- */
 
 StoryScreen {
     layout: grid;
-    grid-size: 1 4;
-    grid-rows: auto 1fr auto auto;
+    grid-size: 1 3;
+    grid-rows: auto 1fr auto;
     padding: 0 1;
 }
 
 #story-header {
-    height: 3;
-    border: round #30363d;
+    height: 2;
+    border-bottom: solid #00bcd4;
     padding: 0 1;
 }
 
-#narration {
+#story-panel {
     height: 1fr;
-    min-height: 3;
-    border: round #30363d;
-    background: #11161d;
-    padding: 0 1;
-    overflow-y: auto;
-}
-
-#choices-panel {
-    height: auto;
-    max-height: 12;
-    border: round #d9a441;
-    padding: 0 1;
-    background: #11161d;
-}
-
-#choices-title {
-    height: 1;
-    color: #8b949e;
-    text-style: bold;
-}
-
-#choices {
-    height: auto;
-    max-height: 8;
+    padding: 1 1 0 1;
     background: transparent;
-    border: none;
-    padding: 0;
 }
 
-#choices > .option-list--option {
-    padding: 0 1;
-}
-
-#choices > .option-list--option-highlighted {
-    background: #d9a441;
-    color: #0d1117;
-    text-style: bold;
+#story-doc {
+    width: 100%;
+    height: auto;
 }
 
 #status {
     height: 1;
     padding: 0 1;
-    background: #161b22;
+    background: transparent;
 }
 
 /* -- about ---------------------------------------------------------- */
 
+#about-box {
+    border: round #00d75f;
+    background: #0a0a0a;
+}
+
 #about-title {
-    color: #d9a441;
+    color: #00d75f;
     text-style: bold;
 }
 
@@ -177,5 +151,5 @@ StoryScreen {
 
 #about-hint {
     margin-top: 1;
-    color: #484f58;
+    color: #444444;
 }

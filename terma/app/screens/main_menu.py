@@ -1,4 +1,4 @@
-"""Main menu screen."""
+"""Main menu screen, styled like the old Rich menu."""
 
 from __future__ import annotations
 
@@ -12,22 +12,22 @@ from textual.widgets.option_list import Option
 
 
 class MainMenuScreen(Screen[None]):
-    """New Game / Continue / Settings / About / Quit."""
+    """continue / new game / settings / about us / leave."""
 
     BINDINGS = [Binding("escape", "back", "Back")]
 
     OPTIONS = [
-        ("new", "New Game"),
-        ("continue", "Continue"),
-        ("settings", "Settings"),
-        ("about", "About"),
-        ("quit", "Quit"),
+        ("continue", "continue"),
+        ("new", "new game"),
+        ("settings", "settings"),
+        ("about", "about us"),
+        ("quit", "leave"),
     ]
 
     def compose(self) -> ComposeResult:
         with Container(id="menu-box"):
             yield Static("TERMA", id="menu-heading")
-            yield Static("What will you do?", id="menu-subheading")
+            yield Static("main menu", id="menu-subheading")
             yield OptionList(
                 *[Option(label, id=option_id) for option_id, label in self.OPTIONS],
                 id="main-menu",
@@ -35,10 +35,35 @@ class MainMenuScreen(Screen[None]):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.query_one("#main-menu", OptionList).focus()
+        menu = self.query_one("#main-menu", OptionList)
+        menu.highlighted = 0
+        menu.focus()
+        self.call_after_refresh(self._refresh_prompts)
 
     def on_screen_resume(self) -> None:
-        self.query_one("#main-menu", OptionList).focus()
+        menu = self.query_one("#main-menu", OptionList)
+        menu.highlighted = 0
+        menu.focus()
+        self.call_after_refresh(self._refresh_prompts)
+
+    def _refresh_prompts(self) -> None:
+        """Old Rich menus centred each item and marked the selection with '>'."""
+        menu = self.query_one("#main-menu", OptionList)
+        highlighted = menu.highlighted or 0
+        inner = max(12, menu.scrollable_content_region.width - 2)
+        for index, (_, label) in enumerate(self.OPTIONS):
+            prefix = "> " if index == highlighted else "  "
+            item = f"{prefix}{label}"
+            padding = " " * max(0, (inner - len(item)) // 2)
+            menu.replace_option_prompt_at_index(index, f"{padding}{item}")
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self._refresh_prompts)
+
+    @on(OptionList.OptionHighlighted, "#main-menu")
+    def on_menu_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        event.stop()
+        self._refresh_prompts()
 
     @on(OptionList.OptionSelected, "#main-menu")
     def on_menu_selected(self, event: OptionList.OptionSelected) -> None:
@@ -49,7 +74,7 @@ class MainMenuScreen(Screen[None]):
             case "continue":
                 self.app.continue_game()
             case "settings":
-                self.app.notify("Settings arrive in a later phase.", title="Settings")
+                self.app.notify("Settings arrive in a later phase.", title="settings")
             case "about":
                 self.app.show_about()
             case "quit":
