@@ -1,0 +1,181 @@
+/* TermA Textual theme */
+
+Screen {
+    background: #0d1117;
+    color: #d6d6d6;
+}
+
+Footer {
+    background: #161b22;
+    color: #8b949e;
+}
+
+/* -- title ---------------------------------------------------------- */
+
+TitleScreen {
+    align: center middle;
+}
+
+#title-box {
+    width: 62;
+    height: auto;
+    padding: 1 2;
+    border: double #d9a441;
+    background: #11161d;
+}
+
+#title-banner {
+    width: 100%;
+    text-align: center;
+    color: #d9a441;
+    text-style: bold;
+}
+
+#title-tagline {
+    width: 100%;
+    text-align: center;
+    color: #8b949e;
+    margin-top: 1;
+}
+
+#title-hint {
+    width: 100%;
+    text-align: center;
+    color: #e6edf3;
+    margin-top: 2;
+}
+
+#title-version {
+    width: 100%;
+    text-align: right;
+    color: #484f58;
+    margin-top: 1;
+}
+
+/* -- main menu ------------------------------------------------------ */
+
+MainMenuScreen {
+    align: center middle;
+}
+
+#menu-box {
+    width: 58;
+    height: auto;
+    padding: 1 2;
+    border: round #30363d;
+    background: #11161d;
+}
+
+#menu-heading {
+    width: 100%;
+    text-align: center;
+    color: #d9a441;
+    text-style: bold;
+}
+
+#menu-subheading {
+    width: 100%;
+    text-align: center;
+    color: #8b949e;
+    margin-bottom: 1;
+}
+
+#main-menu {
+    height: auto;
+    max-height: 8;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#main-menu > .option-list--option {
+    padding: 0 1;
+}
+
+#main-menu > .option-list--option-highlighted {
+    background: #d9a441;
+    color: #0d1117;
+    text-style: bold;
+}
+
+/* -- story ---------------------------------------------------------- */
+
+StoryScreen {
+    layout: grid;
+    grid-size: 1 4;
+    grid-rows: auto 1fr auto auto;
+    padding: 0 1;
+}
+
+#story-header {
+    height: 3;
+    border: round #30363d;
+    padding: 0 1;
+}
+
+#narration {
+    height: 1fr;
+    min-height: 3;
+    border: round #30363d;
+    background: #11161d;
+    padding: 0 1;
+    overflow-y: auto;
+}
+
+#choices-panel {
+    height: auto;
+    max-height: 12;
+    border: round #d9a441;
+    padding: 0 1;
+    background: #11161d;
+}
+
+#choices-title {
+    height: 1;
+    color: #8b949e;
+    text-style: bold;
+}
+
+#choices {
+    height: auto;
+    max-height: 8;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#choices > .option-list--option {
+    padding: 0 1;
+}
+
+#choices > .option-list--option-highlighted {
+    background: #d9a441;
+    color: #0d1117;
+    text-style: bold;
+}
+
+#status {
+    height: 1;
+    padding: 0 1;
+    background: #161b22;
+}
+
+/* -- about ---------------------------------------------------------- */
+
+#about-title {
+    color: #d9a441;
+    text-style: bold;
+}
+
+#about-version {
+    color: #8b949e;
+}
+
+#about-body {
+    margin-top: 1;
+}
+
+#about-hint {
+    margin-top: 1;
+    color: #484f58;
+}

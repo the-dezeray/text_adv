@@ -40,3 +40,7 @@ dev = [
 ]
 
 [tool]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

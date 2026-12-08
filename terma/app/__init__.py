@@ -1,1 +1,3 @@
-"""Textual presentation layer (Phase 0 spike lives in ``spike.py``)."""
+"""Textual presentation layer for TermA."""
+
+__version__ = "0.1.0"

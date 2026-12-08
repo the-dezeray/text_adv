@@ -2,7 +2,7 @@
 
 ![TermA](/terma-high-resolution-logo-transparent(1).png?raw=true "TermA")
 
-**TermA (Terminal Adventure)** is a rich text-based adventure game built with Python and the Rich library. It features an interactive story system with configurable chapters, sound effects, and a modern terminal interface.
+**TermA (Terminal Adventure)** is a rich text-based adventure game built with Python and the Textual library. It features an interactive story system with configurable chapters, sound effects, and a modern terminal interface.
 
 ## Demo
 https://github.com/the-dezeray/text_adv/demo_vid.mp4
@@ -12,7 +12,7 @@ https://github.com/the-dezeray/text_adv/demo_vid.mp4
 
 ## Features
 
-- **Rich Terminal Interface**: Beautiful text rendering with colors and formatting using the Rich library
+- **Textual Interface**: Colourful, resizable terminal UI with a menu, story screen and status bar
 - **Configurable Story System**: YAML-based story files for easy content management
 - **Chapter-based Progression**: Start from any chapter with configurable story paths
 - **Sound Integration**: Audio cues and effects (can be muted)
@@ -46,34 +46,31 @@ uv sync
 
 ### Basic Game Launch
 
-Run the game with default settings (uses `data/gemini_story.yaml` as the default story):
+Launch the Textual app with the default story:
 
 ```bash
-uv run main.py
+uv run python -m terma
 ```
 
-### Advanced Options
+Choose **New Game** to start from the first node, or **Continue** to resume the
+most recent save recorded in `terma/assets/config/config.yaml`.
 
-Use the debug script for more control over game parameters:
-
-```bash
-python debug.py [options]
-```
-
-#### Available Command Line Options
+### Options
 
 | Option | Description | Example |
 |--------|-------------|---------|
-| `-c, --chapter` | Start from specific chapter | `python debug.py -c 5` |
-| `-s, --story` | Use custom story file | `python debug.py -s "data/custom_story.yaml"` |
-| `-m, --mute` | Mute sound effects | `python debug.py -m` |
-| `--tank` | Enable tank mode | `python debug.py --tank` |
-| `--menu` | Show menu interface | `python debug.py --menu` |
-| `--no-menu` | Hide menu interface | `python debug.py --no-menu` |
-| `-sub, --subchapter` | Load specific subchapter | `python debug.py -sub "areas_to_explore.yaml"` |
-| `-d, --dev` | Development mode (reloads config files) | `python debug.py -d` |
-| `-r, --return` | Enable return to previous node | `python debug.py -r` |
-| `-e, --event` | Load event from file | `python debug.py -e "event_file.yaml"` |
+| `--story` | Story YAML file from `terma/assets/stories` | `uv run python -m terma --story gemini_story.yaml` |
+
+### Keys
+
+| Key | Action |
+|-----|--------|
+| `Enter` / `Space` | Select a choice |
+| `Esc` | Back (story → menu → title) |
+| `q` / `Ctrl+Q` | Quit |
+| `Ctrl+P` | Command palette |
+| `i` | Inventory summary |
+| `F1` | Key help |
 
 ### Configuration
 
