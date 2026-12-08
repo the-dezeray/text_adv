@@ -58,7 +58,8 @@ MainMenuScreen {
 }
 
 #menu-box {
-    width: 44;
+    width: 100%;
+    max-width: 44;
     height: auto;
     padding: 0 1;
     background: transparent;
