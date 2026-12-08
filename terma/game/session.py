@@ -6,6 +6,8 @@ Event execution (`function` strings) is not wired yet; that is Phase 4.
 
 from __future__ import annotations
 
+import re
+
 from terma.core.story import GameEngine, StoryNode
 from terma.objects.player import Player
 from terma.util.file_handler import load_yaml_file
@@ -13,6 +15,11 @@ from terma.util.logger import logger
 from terma.util.paths import asset
 
 DEFAULT_STORY = "gemini_story.yaml"
+
+# Story files contain authoring placeholders such as
+# ``[NODE_TEXT_WILL_UPDATE_BASED_ON_FUNCTION_RESULT_FROM_NODE_5_CHOICE_1]``.
+# Event results would replace them in Phase 4; for now hide them.
+PLACEHOLDER_RE = re.compile(r"\[NODE_TEXT[^\]]*\]\s*")
 
 # A fresh player should start at full health. The domain default is
 # hp=100 / max_hp=43, which is not a sensible starting state.
@@ -41,6 +48,14 @@ class GameSession:
     def location(self) -> str:
         node = self.node
         return (node.location if node and node.location else "Unknown") or "Unknown"
+
+    @property
+    def narration(self) -> str:
+        """Story text with authoring placeholders removed."""
+        node = self.node
+        if node is None:
+            return ""
+        return PLACEHOLDER_RE.sub("", node.text or "").strip()
 
     @property
     def story_name(self) -> str:

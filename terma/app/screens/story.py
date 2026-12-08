@@ -81,7 +81,7 @@ class StoryScreen(Screen[None]):
 
         table = Table.grid(expand=True)
         table.add_column(justify="center")
-        table.add_row(Align(self._markup(node.text or ""), "center"))
+        table.add_row(Align(self._markup(self.session.narration), "center"))
         table.add_row("")
 
         choices = self.session.choices
@@ -93,7 +93,7 @@ class StoryScreen(Screen[None]):
         else:
             self._selected = max(0, min(self._selected, len(choices) - 1))
             for index, label in enumerate(choices):
-                table.add_row(self._choice_row(label, index == self._selected))
+                table.add_row(Align(self._choice_row(label, index == self._selected), "center"))
 
         doc.update(table)
         status.update_status(self.session.player)
@@ -106,7 +106,7 @@ class StoryScreen(Screen[None]):
                 Text(f"> {label}", style=f"bold {ACCENT}"),
                 border_style=ACCENT,
                 style=f"bold {ACCENT}",
-                padding=(0, 1),
+                padding=0,
                 expand=False,
             )
         return Text(f"  > {label}", style=DIM_ACCENT)

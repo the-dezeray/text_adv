@@ -25,6 +25,13 @@ def test_session_choice_without_target_returns_none():
     assert session.choose(99) is None
 
 
+def test_narration_strips_authoring_placeholders():
+    session = GameSession()
+    for node_id in session.game_engine.story.nodes:
+        session.game_engine.set_current_node(node_id)
+        assert "NODE_TEXT" not in session.narration
+
+
 def test_app_smoke_title_to_story():
     async def run() -> None:
         app = TermAApp()
