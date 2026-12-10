@@ -1,4 +1,4 @@
-"""About modal."""
+"""About modal, in the same restrained terminal voice."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 
 from terma.app import __version__
+from terma.app.theme import hints
 
 
 class AboutScreen(ModalScreen[None]):
@@ -18,15 +19,16 @@ class AboutScreen(ModalScreen[None]):
     ]
 
     def compose(self) -> ComposeResult:
-        with Container(id="about-box"):
-            yield Static("TERMA", id="about-title")
-            yield Static(f"version {__version__}", id="about-version")
+        with Container(id="about-stage", classes="stage narrow"):
+            yield Static("TERMA", id="about-heading")
+            yield Static(f"v{__version__}  a text adventure", id="about-version")
             yield Static(
                 "A small terminal text adventure.\n\n"
-                "Built with Textual. Story data lives in terma/assets/stories.",
+                "Built with Textual. Story data lives in "
+                "terma/assets/stories.",
                 id="about-body",
             )
-            yield Static("Press Esc to close", id="about-hint")
+            yield Static(hints(("esc", "close")), id="about-hint")
 
     def action_dismiss_about(self) -> None:
         self.dismiss()

@@ -10,10 +10,12 @@ from textual.binding import Binding
 from terma.app.screens.about import AboutScreen
 from terma.app.screens.story import StoryScreen
 from terma.app.screens.title import TitleScreen
+from terma.app.theme import PALETTE
 from terma.game.session import DEFAULT_STORY, GameSession
 
 HELP_TEXT = (
-    "Enter / Space  choose    Esc  back    q  quit    Ctrl+P  command palette"
+    "enter / space  choose    esc  back    i  inventory    "
+    "?  keys    ctrl+p  command palette    q  quit"
 )
 
 
@@ -28,12 +30,19 @@ class TermAApp(App[None]):
     BINDINGS = [
         Binding("ctrl+q", "quit", "Quit"),
         Binding("q", "quit", "Quit"),
-        Binding("f1", "help", "Help"),
+        Binding("question_mark", "help", "Keys"),
+        Binding("f1", "help", "Keys"),
     ]
 
     def __init__(self, story_file: str = DEFAULT_STORY) -> None:
         super().__init__()
         self.story_file = story_file
+
+    def get_css_variables(self) -> dict[str, str]:
+        """Expose the Python palette to the stylesheet."""
+        variables = super().get_css_variables()
+        variables.update(PALETTE)
+        return variables
 
     def on_mount(self) -> None:
         self.push_screen(TitleScreen())

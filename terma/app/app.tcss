@@ -1,85 +1,94 @@
-/* TermA Textual theme - modelled on the old Rich UI */
+/* TermA — one centred terminal document.
+ *
+ * Rules are dim, borders are rare, and the five competing colours of the old
+ * UI are reduced to roles: green = agency, grey = structure, amber =
+ * attention, red = danger. Empty space is part of the layout.
+ */
 
 Screen {
-    background: #0a0a0a;
-    color: #c8c8c8;
+    background: $bg;
+    color: $text;
 }
 
-Footer {
-    background: #0a0a0a;
-    color: #666666;
+/* -- shared stage --------------------------------------------------- */
+
+.stage {
+    background: transparent;
+}
+
+.narrow {
+    width: 52;
+    max-width: 100%;
+}
+
+.reading {
+    width: 76;
+    max-width: 100%;
 }
 
 /* -- title ---------------------------------------------------------- */
 
 TitleScreen {
     align: center middle;
+    padding: 1 2;
 }
 
-#title-box {
-    width: 62;
+#title-stage {
     height: auto;
-    padding: 1 2;
-    background: transparent;
 }
 
 #title-banner {
     width: 100%;
     text-align: center;
-    color: #00d75f;
+    color: $green;
     text-style: bold;
 }
 
 #title-tagline {
     width: 100%;
-    text-align: center;
-    color: #8b949e;
+    color: $dim;
     margin-top: 1;
 }
 
 #title-hint {
     width: 100%;
-    text-align: center;
-    color: #c8c8c8;
+    color: $text;
     margin-top: 2;
 }
 
 #title-version {
     width: 100%;
-    text-align: right;
-    color: #444444;
-    margin-top: 1;
+    color: $faint;
+    margin-top: 3;
 }
 
 /* -- main menu ------------------------------------------------------ */
 
 MainMenuScreen {
     align: center middle;
+    padding: 1 2;
 }
 
-#menu-box {
-    width: 100%;
-    max-width: 44;
+#menu-stage {
     height: auto;
-    padding: 0 1;
-    background: transparent;
 }
 
 #menu-heading {
     width: 100%;
-    text-align: center;
-    color: #00d75f;
+    color: $green;
     text-style: bold;
 }
 
 #menu-subheading {
     width: 100%;
-    text-align: center;
-    color: #666666;
+    color: $dim;
+    border-bottom: solid $faint;
+    padding-bottom: 1;
     margin-bottom: 1;
 }
 
 #main-menu {
+    width: 100%;
     height: auto;
     max-height: 7;
     background: transparent;
@@ -88,69 +97,137 @@ MainMenuScreen {
 }
 
 #main-menu > .option-list--option {
-    color: #8b949e;
-    padding: 0 1;
+    color: $text;
+    padding: 0;
 }
 
 #main-menu > .option-list--option-highlighted {
-    color: #00d75f;
+    color: $green;
     text-style: bold;
     background: transparent;
+}
+
+#menu-keys {
+    width: 100%;
+    height: 1;
+    color: $dim;
+    margin-top: 2;
 }
 
 /* -- story ---------------------------------------------------------- */
 
 StoryScreen {
-    layout: grid;
-    grid-size: 1 3;
-    grid-rows: auto 1fr auto;
-    padding: 0 1;
+    align: center top;
+    padding: 1 2 0 2;
+}
+
+#story-stage {
+    height: 1fr;
+    layout: vertical;
 }
 
 #story-header {
-    height: 2;
-    border-bottom: solid #00bcd4;
-    padding: 0 1;
+    width: 100%;
+    height: auto;
+    border-bottom: solid $faint;
+    padding: 0 0 1 0;
 }
 
 #story-panel {
+    width: 100%;
     height: 1fr;
-    padding: 1 1 0 1;
     background: transparent;
+    scrollbar-size-vertical: 0;
 }
 
-#story-doc {
+#story-narration {
     width: 100%;
     height: auto;
+    color: $text;
+    padding: 1 0 0 0;
 }
 
-#status {
+#story-choices {
+    width: 100%;
+    height: auto;
+    color: $text;
+    margin-top: 1;
+}
+
+#story-status {
+    width: 100%;
     height: 1;
-    padding: 0 1;
-    background: transparent;
+    color: $dim;
+    margin-top: 1;
+}
+
+#story-keys {
+    width: 100%;
+    height: 1;
+    color: $dim;
 }
 
 /* -- about ---------------------------------------------------------- */
 
-#about-box {
-    border: round #00d75f;
-    background: #0a0a0a;
+AboutScreen {
+    align: center middle;
+    padding: 1 2;
+    background: $bg 82%;
 }
 
-#about-title {
-    color: #00d75f;
+#about-stage {
+    height: auto;
+    padding: 1 2;
+    border: solid $faint;
+    background: $bg;
+}
+
+#about-heading {
+    width: 100%;
+    color: $green;
     text-style: bold;
 }
 
 #about-version {
-    color: #8b949e;
+    width: 100%;
+    color: $dim;
+    border-bottom: solid $faint;
+    padding-bottom: 1;
+    margin-bottom: 1;
 }
 
 #about-body {
-    margin-top: 1;
+    width: 100%;
+    color: $text;
 }
 
 #about-hint {
+    width: 100%;
+    color: $dim;
     margin-top: 1;
-    color: #444444;
+}
+
+/* -- notifications -------------------------------------------------- */
+
+Toast {
+    background: $bg;
+    color: $text;
+    border-left: outer $faint;
+}
+
+Toast.-information {
+    border-left: outer $green;
+}
+
+Toast.-warning {
+    border-left: outer $amber;
+}
+
+Toast.-error {
+    border-left: outer $red;
+}
+
+Toast .toast--title {
+    color: $green;
+    text-style: bold;
 }

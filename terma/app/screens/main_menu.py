@@ -1,4 +1,4 @@
-"""Main menu screen, styled like the old Rich menu."""
+"""Main menu: stable left-aligned rows inside the narrow stage."""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container
 from textual.screen import Screen
-from textual.widgets import Footer, OptionList, Static
+from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
+
+from terma.app.theme import hints
 
 
 class MainMenuScreen(Screen[None]):
@@ -25,40 +27,40 @@ class MainMenuScreen(Screen[None]):
     ]
 
     def compose(self) -> ComposeResult:
-        with Container(id="menu-box"):
+        with Container(id="menu-stage", classes="stage narrow"):
             yield Static("TERMA", id="menu-heading")
             yield Static("main menu", id="menu-subheading")
             yield OptionList(
-                *[Option(label, id=option_id) for option_id, label in self.OPTIONS],
+                *[
+                    Option(f"{'> ' if index == 0 else '  '}{label}", id=option_id)
+                    for index, (option_id, label) in enumerate(self.OPTIONS)
+                ],
                 id="main-menu",
             )
-        yield Footer()
+            yield Static(
+                hints(("↑↓", "move"), ("↵", "choose"), ("esc", "back")),
+                id="menu-keys",
+            )
 
     def on_mount(self) -> None:
-        menu = self.query_one("#main-menu", OptionList)
-        menu.highlighted = 0
-        menu.focus()
-        self.call_after_refresh(self._refresh_prompts)
+        self._focus_menu()
 
     def on_screen_resume(self) -> None:
+        self._focus_menu()
+
+    def _focus_menu(self) -> None:
         menu = self.query_one("#main-menu", OptionList)
         menu.highlighted = 0
         menu.focus()
         self.call_after_refresh(self._refresh_prompts)
 
     def _refresh_prompts(self) -> None:
-        """Old Rich menus centred each item and marked the selection with '>'."""
+        """Move the terminal cursor without shifting the labels."""
         menu = self.query_one("#main-menu", OptionList)
         highlighted = menu.highlighted or 0
-        inner = max(12, menu.scrollable_content_region.width - 2)
         for index, (_, label) in enumerate(self.OPTIONS):
-            prefix = "> " if index == highlighted else "  "
-            item = f"{prefix}{label}"
-            padding = " " * max(0, (inner - len(item)) // 2)
-            menu.replace_option_prompt_at_index(index, f"{padding}{item}")
-
-    def on_resize(self) -> None:
-        self.call_after_refresh(self._refresh_prompts)
+            marker = "> " if index == highlighted else "  "
+            menu.replace_option_prompt_at_index(index, f"{marker}{label}")
 
     @on(OptionList.OptionHighlighted, "#main-menu")
     def on_menu_highlighted(self, event: OptionList.OptionHighlighted) -> None:

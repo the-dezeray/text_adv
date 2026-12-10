@@ -1,43 +1,62 @@
-"""One-line HP / MP / gold / location bar."""
+"""One restrained status line: health, energy, and coin."""
 
 from __future__ import annotations
 
 from rich.text import Text
 from textual.widgets import Static
 
-BAR_CELLS = 10
+from terma.app.theme import AMBER, DIM, FAINT, GREEN, RED, TEXT
+
+BAR_CELLS = 8
 
 
-def _bar(current: int, maximum: int) -> tuple[str, str]:
+def _bar(current: int, maximum: int, colour: str) -> Text:
     maximum = max(1, maximum)
     current = max(0, min(current, maximum))
     filled = round(BAR_CELLS * current / maximum)
-    colour = "#00d75f" if current > maximum * 0.5 else "#d29922"
-    if current <= maximum * 0.25:
-        colour = "#f85149"
-    return "█" * filled + "░" * (BAR_CELLS - filled), colour
+    bar = Text()
+    bar.append("█" * filled, style=colour)
+    bar.append("░" * (BAR_CELLS - filled), style=FAINT)
+    return bar
 
 
 class StatusBar(Static):
-    """Displays the player's vitals and current location."""
+    """Displays the player's vitals without coloured badges or panels."""
 
     def update_status(self, player, location: str = "") -> None:
-        hp_bar, hp_colour = _bar(player.hp, player.max_hp)
-        mp_bar, mp_colour = _bar(player.mp, player.max_mp)
+        hp_ratio = player.hp / max(1, player.max_hp)
+        hp_colour = GREEN if hp_ratio > 0.5 else AMBER if hp_ratio > 0.25 else RED
 
+        width = self.content_region.width or self.size.width or 100
         line = Text()
-        line.append(" HP ", style="bold #0a0a0a on #00d75f")
-        line.append(f" {hp_bar} ", style=hp_colour)
-        line.append(f"{player.hp}/{player.max_hp}", style="bold #c8c8c8")
-        line.append("   ")
-        line.append(" MP ", style="bold #0a0a0a on #58a6ff")
-        line.append(f" {mp_bar} ", style=mp_colour)
-        line.append(f"{player.mp}/{player.max_mp}", style="bold #c8c8c8")
-        line.append("   ")
-        line.append("GOLD ", style="#8b949e")
-        line.append(str(player.cash), style="bold gold1")
+        if width >= 58:
+            line.append("hp ", style=DIM)
+            line.append_text(_bar(player.hp, player.max_hp, hp_colour))
+            line.append(f" {player.hp}/{player.max_hp}", style=TEXT)
+            line.append("   ", style=FAINT)
+            line.append("mp ", style=DIM)
+            line.append_text(_bar(player.mp, player.max_mp, DIM))
+            line.append(f" {player.mp}/{player.max_mp}", style=TEXT)
+            line.append("   ", style=FAINT)
+            line.append("gold ", style=DIM)
+            line.append(str(player.cash), style=AMBER)
+        elif width >= 34:
+            line.append("hp ", style=DIM)
+            line.append(f"{player.hp}/{player.max_hp}", style=hp_colour)
+            line.append("   ", style=FAINT)
+            line.append("mp ", style=DIM)
+            line.append(f"{player.mp}/{player.max_mp}", style=TEXT)
+            line.append("   ", style=FAINT)
+            line.append("gold ", style=DIM)
+            line.append(str(player.cash), style=AMBER)
+        else:
+            line.append("hp ", style=DIM)
+            line.append(f"{player.hp}/{player.max_hp}", style=hp_colour)
+            line.append("   ", style=FAINT)
+            line.append("mp ", style=DIM)
+            line.append(f"{player.mp}/{player.max_mp}", style=TEXT)
+
         if location:
-            line.append("   ")
-            line.append("◆ ", style="#00d75f")
-            line.append(location, style="#8b949e")
+            line.append("   ", style=FAINT)
+            line.append(location, style=DIM)
         self.update(line)

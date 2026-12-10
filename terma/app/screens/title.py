@@ -1,7 +1,8 @@
-"""Title splash (plain Textual, no TerminalTextEffects yet)."""
+"""Title splash: a narrow terminal document, not a landing page."""
 
 from __future__ import annotations
 
+from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container
@@ -9,6 +10,7 @@ from textual.screen import Screen
 from textual.widgets import Static
 
 from terma.app import __version__
+from terma.app.theme import GREEN, TEXT
 
 BANNER = """\
  ▀█▀ █▀▀ █▀█ █▀▄▀█ ▄▀█
@@ -24,10 +26,13 @@ class TitleScreen(Screen[None]):
     ]
 
     def compose(self) -> ComposeResult:
-        with Container(id="title-box"):
+        with Container(id="title-stage", classes="stage narrow"):
             yield Static(BANNER, id="title-banner")
             yield Static("a text adventure", id="title-tagline")
-            yield Static("Press Enter to begin", id="title-hint")
+            yield Static(
+                Text.assemble(("enter", f"bold {GREEN}"), ("  begin", TEXT)),
+                id="title-hint",
+            )
             yield Static(f"v{__version__}", id="title-version")
 
     def action_begin(self) -> None:

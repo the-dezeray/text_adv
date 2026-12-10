@@ -2,8 +2,11 @@
 
 import asyncio
 
+from textual.widgets import Static
+
 from terma.app.app import TermAApp
 from terma.app.screens.story import StoryScreen
+from terma.app.theme import AMBER, DIM, story_text
 from terma.game.session import GameSession
 
 
@@ -30,6 +33,11 @@ def test_narration_strips_authoring_placeholders():
     for node_id in session.game_engine.story.nodes:
         session.game_engine.set_current_node(node_id)
         assert "NODE_TEXT" not in session.narration
+
+
+def test_story_markup_is_reduced_to_palette_roles():
+    text = story_text("[red1]stone[/] [cyan]hint[/] [bold]loud[/]")
+    assert [span.style for span in text.spans] == [AMBER, DIM, "bold"]
 
 
 def test_app_smoke_title_to_story():
@@ -74,12 +82,35 @@ def test_story_document_contains_text_and_choices():
 
             story = app.screen
             assert isinstance(story, StoryScreen)
-            table = story.query_one("#story-doc").visual._renderable
-            # narration row, blank row, one choice row
-            assert table.row_count == 3
+
+            narration = story.query_one("#story-narration", Static)
+            choices = story.query_one("#story-choices", Static)
+            assert "tumbling into consciousness" in narration.visual.plain
+            assert "Open your eyes fully." in choices.visual.plain
+            assert choices.visual.plain.startswith("> ")
 
             await pilot.press("down")
             await pilot.pause(0.1)
             assert story._selected == 0  # single choice wraps to itself
+
+    asyncio.run(run())
+
+
+def test_stage_is_centred_and_bounded():
+    async def run() -> None:
+        for width, expected in ((120, 76), (80, 76), (48, 44)):
+            app = TermAApp()
+            async with app.run_test(size=(width, 28)) as pilot:
+                session = GameSession()
+                session.start_new()
+                app.push_screen(StoryScreen(session))
+                await pilot.pause(0.2)
+
+                stage = app.screen.query_one("#story-stage")
+                assert stage.region.width == expected
+                if width - 4 > expected:
+                    assert stage.region.x > 2
+                else:
+                    assert stage.region.x == 2
 
     asyncio.run(run())

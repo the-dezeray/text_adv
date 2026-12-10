@@ -12,7 +12,7 @@ https://github.com/the-dezeray/text_adv/demo_vid.mp4
 
 ## Features
 
-- **Textual Interface**: Colourful, resizable terminal UI with a menu, story screen and status bar
+- **Textual Interface**: Restrained, keyboard-first terminal UI with a centred reading column, text choices and a status line
 - **Configurable Story System**: YAML-based story files for easy content management
 - **Chapter-based Progression**: Start from any chapter with configurable story paths
 - **Sound Integration**: Audio cues and effects (can be muted)
@@ -70,7 +70,7 @@ most recent save recorded in `terma/assets/config/config.yaml`.
 | `q` / `Ctrl+Q` | Quit |
 | `Ctrl+P` | Command palette |
 | `i` | Inventory summary |
-| `F1` | Key help |
+| `?` / `F1` | Key help |
 
 ### Configuration
 

@@ -1,32 +1,28 @@
-"""Story screen: one Rich-style document with text followed by choices."""
+"""Story screen: a centred reading column with left-justified prose."""
 
 from __future__ import annotations
 
-from rich.align import Align
-from rich.errors import MarkupError
-from rich.panel import Panel
-from rich.table import Table
+import textwrap
+
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import VerticalScroll
+from textual.containers import Container, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Footer, Static
+from textual.widgets import Static
 
+from terma.app.theme import DIM, FAINT, GREEN, STORY_WIDTH, TEXT, hints, story_text
 from terma.app.widgets.status import StatusBar
 from terma.game.session import GameSession
 
-ACCENT = "#00d75f"
-DIM_ACCENT = "dim green"
-
-END_TEXT = "(the path ends here - press Esc for the menu)"
+END_TEXT = "(the path ends here - esc for the menu)"
 
 
 class StoryScreen(Screen[None]):
-    """Renders narration and choices together, like the old Rich UI.
+    """Narration and choices in one narrow, keyboard-driven document.
 
-    Text and choices live in one scrollable document: the narration first,
-    then a highlighted option list where the selected row is boxed in green.
+    The stage is centred with empty margins, but every line inside it is
+    left-aligned. Choices are text rows, not panels.
     """
 
     BINDINGS = [
@@ -49,11 +45,21 @@ class StoryScreen(Screen[None]):
         self._loaded = False
 
     def compose(self) -> ComposeResult:
-        yield Static(id="story-header")
-        with VerticalScroll(id="story-panel"):
-            yield Static(id="story-doc")
-        yield StatusBar(id="status")
-        yield Footer()
+        with Container(id="story-stage", classes="stage reading"):
+            yield Static(id="story-header")
+            with VerticalScroll(id="story-panel"):
+                yield Static(id="story-narration")
+                yield Static(id="story-choices")
+            yield StatusBar(id="story-status")
+            yield Static(
+                hints(
+                    ("↑↓", "move"),
+                    ("↵", "choose"),
+                    ("esc", "menu"),
+                    ("i", "inventory"),
+                ),
+                id="story-keys",
+            )
 
     def on_mount(self) -> None:
         self._render_node()
@@ -63,69 +69,100 @@ class StoryScreen(Screen[None]):
     def _render_node(self, reset: bool = True) -> None:
         node = self.session.node
         header = self.query_one("#story-header", Static)
-        doc = self.query_one("#story-doc", Static)
-        status = self.query_one("#status", StatusBar)
+        narration = self.query_one("#story-narration", Static)
+        choices_widget = self.query_one("#story-choices", Static)
+        status = self.query_one("#story-status", StatusBar)
+        keys = self.query_one("#story-keys", Static)
 
         if node is None:
-            header.update(Text("story unavailable", style="bold red"))
-            doc.update(Text("Could not load the story YAML.", style="dim"))
+            header.update(Text("story unavailable", style=f"bold {DIM}"))
+            narration.update(Text("Could not load the story YAML.", style=DIM))
+            choices_widget.update("")
             status.update_status(self.session.player)
+            keys.update(self._key_hints())
             return
 
         header.update(
             Text.assemble(
-                ("◆ ", ACCENT),
-                (self.session.location, f"bold {ACCENT}"),
+                (":: ", FAINT),
+                (self.session.location, f"bold {GREEN}"),
             )
         )
-
-        table = Table.grid(expand=True)
-        table.add_column(justify="center")
-        table.add_row(Align(self._markup(self.session.narration), "center"))
-        table.add_row("")
+        narration.update(story_text(self.session.narration))
 
         choices = self.session.choices
         if reset:
             self._selected = 0
         if not choices:
             self._selected = -1
-            table.add_row(Text(END_TEXT, style="dim"))
+            choices_widget.update(Text(END_TEXT, style=DIM))
         else:
             self._selected = max(0, min(self._selected, len(choices) - 1))
-            for index, label in enumerate(choices):
-                table.add_row(Align(self._choice_row(label, index == self._selected), "center"))
+            choices_widget.update(self._choice_rows(choices))
 
-        doc.update(table)
         status.update_status(self.session.player)
+        keys.update(self._key_hints())
         self._loaded = True
-        self.call_after_refresh(self._scroll_into_view, reset or not choices)
+        if reset:
+            self.call_after_refresh(self._scroll_home)
+        else:
+            self.call_after_refresh(self._reveal_choices)
 
-    def _choice_row(self, label: str, selected: bool):
-        if selected:
-            return Panel(
-                Text(f"> {label}", style=f"bold {ACCENT}"),
-                border_style=ACCENT,
-                style=f"bold {ACCENT}",
-                padding=0,
-                expand=False,
-            )
-        return Text(f"  > {label}", style=DIM_ACCENT)
+    def _choice_rows(self, choices: list[str]) -> Text:
+        """Render choices as stable text rows with a hanging indent."""
+        wrap_width = max(12, self._content_width() - 2)
+        rows = Text()
+        for index, label in enumerate(choices):
+            if index:
+                rows.append("\n")
+            selected = index == self._selected
+            style = f"bold {GREEN}" if selected else TEXT
+            marker = "> " if selected else "  "
+            lines = textwrap.wrap(
+                label,
+                width=wrap_width,
+                subsequent_indent="  ",
+                break_long_words=True,
+                break_on_hyphens=False,
+            ) or [label]
+            rows.append(marker, style=style)
+            rows.append(lines[0], style=style)
+            for continuation in lines[1:]:
+                rows.append("\n")
+                rows.append(continuation, style=style)
+        return rows
 
-    @staticmethod
-    def _markup(text: str) -> Text:
-        """Story text uses Rich markup; fall back to plain text if malformed."""
-        try:
-            return Text.from_markup(text)
-        except MarkupError:
-            return Text(text)
-
-    def _scroll_into_view(self, home: bool) -> None:
+    def _content_width(self) -> int:
         panel = self.query_one("#story-panel", VerticalScroll)
-        if home:
-            panel.scroll_home(animate=False)
-        elif panel.max_scroll_y > 0:
-            # Choices sit at the bottom of the document.
-            panel.scroll_end(animate=False)
+        width = panel.content_region.width
+        return width if width > 10 else STORY_WIDTH
+
+    def _key_hints(self) -> Text:
+        width = self._content_width()
+        if width >= 52:
+            return hints(
+                ("↑↓", "move"),
+                ("↵", "choose"),
+                ("esc", "menu"),
+                ("i", "inventory"),
+            )
+        if width >= 34:
+            return hints(("↑↓", "move"), ("↵", "choose"), ("esc", "menu"))
+        return hints(("↑↓", "move"), ("↵", "choose"))
+
+    # -- scrolling -----------------------------------------------------
+
+    def _scroll_home(self) -> None:
+        self.query_one("#story-panel", VerticalScroll).scroll_home(animate=False)
+
+    def _reveal_choices(self) -> None:
+        panel = self.query_one("#story-panel", VerticalScroll)
+        if panel.max_scroll_y > 0:
+            panel.scroll_to_widget(
+                self.query_one("#story-choices", Static),
+                animate=False,
+                force=False,
+            )
 
     # -- actions -------------------------------------------------------
 
@@ -148,9 +185,7 @@ class StoryScreen(Screen[None]):
         index = self._selected
         node = self.session.choose(index)
         if node is None:
-            self.query_one("#story-doc", Static).update(
-                Text(END_TEXT, style="dim")
-            )
+            self.query_one("#story-choices", Static).update(Text(END_TEXT, style=DIM))
             self._selected = -1
             return
         self._render_node()
