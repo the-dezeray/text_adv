@@ -110,6 +110,17 @@ def key_hint(keys: str, action: str) -> Text:
     return line
 
 
+def clip(text: str, width: int) -> str:
+    """Truncate text to a single terminal row."""
+    if width <= 0:
+        return ""
+    if len(text) <= width:
+        return text
+    if width == 1:
+        return text[:1]
+    return text[: width - 1] + "~"
+
+
 def hints(*pairs: tuple[str, str]) -> Text:
     """Join key hints with a quiet separator."""
     line = Text()

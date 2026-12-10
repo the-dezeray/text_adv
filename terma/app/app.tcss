@@ -167,6 +167,89 @@ StoryScreen {
     color: $dim;
 }
 
+/* -- documents (inventory / shop / settings) ------------------------ */
+
+SettingsScreen,
+InventoryScreen,
+ShopScreen {
+    align: center top;
+    padding: 1 2 0 2;
+}
+
+.document {
+    height: 1fr;
+    layout: vertical;
+}
+
+#inventory-header,
+#shop-header,
+#settings-header {
+    width: 100%;
+    height: auto;
+    border-bottom: solid $faint;
+    padding: 0 0 1 0;
+}
+
+#inventory-scroll,
+#shop-scroll {
+    width: 100%;
+    height: 1fr;
+    background: transparent;
+    scrollbar-size-vertical: 0;
+}
+
+#inventory-list,
+#shop-list {
+    width: 100%;
+    height: auto;
+}
+
+#settings-list {
+    width: 100%;
+    height: 1fr;
+    padding: 1 0 0 0;
+}
+
+#inventory-detail,
+#shop-detail,
+#settings-detail {
+    width: 100%;
+    height: auto;
+    margin-top: 1;
+    padding: 1 0 0 0;
+    border-top: solid $faint;
+}
+
+#shop-mode {
+    width: 100%;
+    height: 1;
+    margin-top: 1;
+}
+
+#inventory-feedback,
+#shop-feedback,
+#settings-feedback {
+    width: 100%;
+    height: 1;
+    color: $dim;
+    margin-top: 1;
+}
+
+#inventory-status {
+    width: 100%;
+    height: 1;
+    color: $dim;
+    margin-top: 1;
+}
+
+#inventory-keys,
+#shop-keys,
+#settings-keys {
+    width: 100%;
+    height: 1;
+    color: $dim;
+}
+
 /* -- about ---------------------------------------------------------- */
 
 AboutScreen {

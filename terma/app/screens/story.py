@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import textwrap
 
 from rich.text import Text
@@ -17,6 +18,26 @@ from terma.game.session import GameSession
 
 END_TEXT = "(the path ends here - esc for the menu)"
 
+SHOP_CALL_RE = re.compile(r"shop\s*\((?P<args>[^)]*)", re.IGNORECASE)
+LEVEL_RE = re.compile(r"level\s*=\s*['\"](?P<level>[^'\"]+)['\"]")
+COUNT_RE = re.compile(r"count\s*=\s*(?P<count>\d+)")
+
+
+def _shop_request(function: object) -> tuple[str, int] | None:
+    """Recognise the story event ``shop(level=..., count=...)``."""
+    if not function:
+        return None
+    match = SHOP_CALL_RE.search(str(function))
+    if match is None:
+        return None
+    args = match.group("args")
+    level_match = LEVEL_RE.search(args)
+    count_match = COUNT_RE.search(args)
+    return (
+        level_match.group("level") if level_match else "low",
+        int(count_match.group("count")) if count_match else 2,
+    )
+
 
 class StoryScreen(Screen[None]):
     """Narration and choices in one narrow, keyboard-driven document.
@@ -28,10 +49,11 @@ class StoryScreen(Screen[None]):
     BINDINGS = [
         Binding("escape", "menu", "Menu"),
         Binding("i", "inventory", "Inventory"),
+        Binding("s", "settings", "Settings"),
         Binding("up", "previous_choice", "Previous", show=False),
-        Binding("k", "previous_choice", "Previous", show=False),
+        Binding("k", "previous_choice_vim", "Previous", show=False),
         Binding("down", "next_choice", "Next", show=False),
-        Binding("j", "next_choice", "Next", show=False),
+        Binding("j", "next_choice_vim", "Next", show=False),
         Binding("enter", "select_choice", "Choose"),
         Binding("space", "select_choice", "Choose", show=False),
         Binding("pageup", "scroll_up", "Scroll up", show=False),
@@ -62,7 +84,19 @@ class StoryScreen(Screen[None]):
             )
 
     def on_mount(self) -> None:
+        self._apply_preferences()
         self._render_node()
+
+    def on_screen_resume(self) -> None:
+        self._apply_preferences()
+        if self._loaded:
+            self._render_node(reset=False)
+
+    def _apply_preferences(self) -> None:
+        stage = self.query_one("#story-stage")
+        stage.styles.width = int(self.app.settings.get("reading_width", STORY_WIDTH))
+        keys = self.query_one("#story-keys", Static)
+        keys.display = bool(self.app.settings.get("key_hints", True))
 
     # -- rendering -----------------------------------------------------
 
@@ -145,6 +179,7 @@ class StoryScreen(Screen[None]):
                 ("↵", "choose"),
                 ("esc", "menu"),
                 ("i", "inventory"),
+                ("s", "settings"),
             )
         if width >= 34:
             return hints(("↑↓", "move"), ("↵", "choose"), ("esc", "menu"))
@@ -179,16 +214,34 @@ class StoryScreen(Screen[None]):
     def action_next_choice(self) -> None:
         self._move(1)
 
+    def action_previous_choice_vim(self) -> None:
+        if self.app.settings.get("vim_keys", True):
+            self._move(-1)
+
+    def action_next_choice_vim(self) -> None:
+        if self.app.settings.get("vim_keys", True):
+            self._move(1)
+
     def action_select_choice(self) -> None:
         if self._selected < 0:
             return
         index = self._selected
+        current = self.session.node
+        function = None
+        if current is not None and 0 <= index < len(current.choices):
+            function = current.choices[index].get("function")
+
         node = self.session.choose(index)
         if node is None:
             self.query_one("#story-choices", Static).update(Text(END_TEXT, style=DIM))
             self._selected = -1
             return
         self._render_node()
+
+        request = _shop_request(function)
+        if request is not None:
+            level, count = request
+            self.app.show_shop(self.session, level=level, count=count)
 
     def action_scroll_up(self) -> None:
         self.query_one("#story-panel", VerticalScroll).scroll_page_up(animate=False)
@@ -200,9 +253,10 @@ class StoryScreen(Screen[None]):
         self.app.pop_screen()
 
     def action_inventory(self) -> None:
-        items = [item.name for item in self.session.player.inventory.items]
-        summary = ", ".join(items) if items else "empty"
-        self.app.notify(f"Inventory: {summary}", title="Inventory")
+        self.app.show_inventory(self.session)
+
+    def action_settings(self) -> None:
+        self.app.show_settings()
 
     # -- resize --------------------------------------------------------
 

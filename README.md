@@ -13,6 +13,8 @@ https://github.com/the-dezeray/text_adv/demo_vid.mp4
 ## Features
 
 - **Textual Interface**: Restrained, keyboard-first terminal UI with a centred reading column, text choices and a status line
+- **Inventory & Shop**: Inspect and use items, drop gear, and buy or sell at story shops
+- **Settings**: Persisted sound, read-width, vim-key and key-hint preferences
 - **Configurable Story System**: YAML-based story files for easy content management
 - **Chapter-based Progression**: Start from any chapter with configurable story paths
 - **Sound Integration**: Audio cues and effects (can be muted)
@@ -69,19 +71,22 @@ most recent save recorded in `terma/assets/config/config.yaml`.
 | `Esc` | Back (story → menu → title) |
 | `q` / `Ctrl+Q` | Quit |
 | `Ctrl+P` | Command palette |
-| `i` | Inventory summary |
+| `i` | Open inventory |
+| `s` | Open settings |
+| `j` / `k` | Move choices when vim keys are enabled |
 | `?` / `F1` | Key help |
+
+In the inventory, `Enter` uses a consumable and `d` drops an item. In a shop,
+`Tab` switches between buying and selling and `Enter` completes a trade.
 
 ### Configuration
 
-The game uses several configuration files located in the `data/` directory:
+The game reads its data from `terma/assets/`:
 
-- `gemini_story.yaml` - Main story content (default story file)
-- `areas_to_explore.yaml` - Exploration areas
-- `config.yaml` - Game configuration
-- `entities.yaml` - Game entities
-- `items.yaml` - Item definitions
-- `weapons.yaml` - Weapon specifications
+- `config/config.yaml` — game configuration, UI settings, keymaps and save indexes
+- `stories/` — story YAML files (for example `gemini_story.yaml`)
+- `world/` — items, weapons, entities, areas and interactions
+- `saves/` — save-game YAML
 
 ## Story Format
 

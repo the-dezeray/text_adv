@@ -43,10 +43,16 @@ class MainMenuScreen(Screen[None]):
             )
 
     def on_mount(self) -> None:
+        self._apply_preferences()
         self._focus_menu()
 
     def on_screen_resume(self) -> None:
+        self._apply_preferences()
         self._focus_menu()
+
+    def _apply_preferences(self) -> None:
+        keys = self.query_one("#menu-keys", Static)
+        keys.display = bool(self.app.settings.get("key_hints", True))
 
     def _focus_menu(self) -> None:
         menu = self.query_one("#main-menu", OptionList)
@@ -76,7 +82,7 @@ class MainMenuScreen(Screen[None]):
             case "continue":
                 self.app.continue_game()
             case "settings":
-                self.app.notify("Settings arrive in a later phase.", title="settings")
+                self.app.show_settings()
             case "about":
                 self.app.show_about()
             case "quit":
