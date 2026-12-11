@@ -17,7 +17,9 @@ from terma.app.screens.story import StoryScreen
 from terma.app.screens.title import TitleScreen
 from terma.app.settings import load_settings, save_settings
 from terma.app.theme import PALETTE
+from terma.core.sound_player import SoundPlayer
 from terma.game.session import DEFAULT_STORY, GameSession
+from terma.util.paths import asset
 
 HELP_TEXT = (
     "enter / space  choose    esc  back    i  inventory    s  settings    "
@@ -44,6 +46,12 @@ class TermAApp(App[None]):
         super().__init__()
         self.story_file = story_file
         self.settings = load_settings()
+        self.audio = SoundPlayer(
+            enable=False,
+            music_volume=float(self.settings.get("music_volume", 0.5)),
+            effects_volume=float(self.settings.get("volume", 1.0)),
+        )
+        self._register_audio_assets()
 
     def get_css_variables(self) -> dict[str, str]:
         """Expose the Python palette to the stylesheet."""
@@ -73,7 +81,33 @@ class TermAApp(App[None]):
         save_settings(self.settings)
 
     def on_mount(self) -> None:
+        self.apply_audio_settings()
         self.push_screen(TitleScreen())
+
+    def on_unmount(self) -> None:
+        self.audio.close()
+
+    # -- audio ---------------------------------------------------------
+
+    def _register_audio_assets(self) -> None:
+        """Expose every bundled mp3 by filename stem (without extension)."""
+        for path in sorted(asset("sound", "effects").glob("*.mp3")):
+            self.audio.load_sound_effect(path.stem, path)
+        for path in sorted(asset("sound", "tracks").glob("*.mp3")):
+            self.audio.load_music_track(path.stem, path)
+
+    def apply_audio_settings(self) -> None:
+        """Push the persisted mute/volume settings into the sound player."""
+        self.audio.effects_volume = float(self.settings.get("volume", 1.0))
+        self.audio.music_volume = float(self.settings.get("music_volume", 0.5))
+
+        enable = not self.settings.get("mute", False) and not self.is_headless
+        self.audio.set_enabled(enable)
+        if enable:
+            self.audio.play_music("intro")
+
+    def play_sound_effect(self, name: str) -> None:
+        self.audio.play_sound_effect(name)
 
     # -- navigation ----------------------------------------------------
 

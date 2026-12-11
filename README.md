@@ -14,10 +14,10 @@ https://github.com/the-dezeray/text_adv/demo_vid.mp4
 
 - **Textual Interface**: Restrained, keyboard-first terminal UI with a centred reading column, text choices and a status line
 - **Inventory & Shop**: Inspect and use items, drop gear, and buy or sell at story shops
-- **Settings**: Persisted sound, read-width, vim-key and key-hint preferences
+- **Settings**: Persisted mute, music/effects volume, read-width, vim-key and key-hint preferences
 - **Configurable Story System**: YAML-based story files for easy content management
 - **Chapter-based Progression**: Start from any chapter with configurable story paths
-- **Sound Integration**: Audio cues and effects (can be muted)
+- **Sound Integration**: Background music and story-driven audio cues (can be muted)
 - **Tank Mode**: Special gameplay mode for enhanced player capabilities
 - **Menu System**: Optional menu interface
 - **Debug Mode**: Development tools for testing and debugging

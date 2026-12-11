@@ -15,17 +15,18 @@ READING_WIDTHS = (60, 68, 76, 84)
 DEFAULT_SETTINGS: dict[str, Any] = {
     "mute": False,
     "volume": 1.0,
+    "music_volume": 0.5,
     "vim_keys": True,
     "reading_width": 76,
     "key_hints": True,
 }
 
 
-def _clamp_volume(value: Any) -> float:
+def _clamp_volume(value: Any, default: float = 1.0) -> float:
     try:
         volume = float(value)
     except (TypeError, ValueError):
-        return DEFAULT_SETTINGS["volume"]
+        return default
     # The legacy config used 1 for 100 %, so values in [0, 1] are fractions.
     return max(0.0, min(1.0, volume))
 
@@ -54,7 +55,14 @@ def load_settings() -> dict[str, Any]:
     vim = config.get("vim") or {}
     return {
         "mute": bool(stored.get("mute", DEFAULT_SETTINGS["mute"])),
-        "volume": _clamp_volume(stored.get("volume", DEFAULT_SETTINGS["volume"])),
+        "volume": _clamp_volume(
+            stored.get("volume", DEFAULT_SETTINGS["volume"]),
+            DEFAULT_SETTINGS["volume"],
+        ),
+        "music_volume": _clamp_volume(
+            stored.get("music_volume", DEFAULT_SETTINGS["music_volume"]),
+            DEFAULT_SETTINGS["music_volume"],
+        ),
         "vim_keys": bool(
             stored.get("vim_keys", vim.get("enabled", DEFAULT_SETTINGS["vim_keys"]))
         ),
@@ -72,7 +80,14 @@ def save_settings(settings: dict[str, Any]) -> None:
     stored.update(
         {
             "mute": bool(settings.get("mute", DEFAULT_SETTINGS["mute"])),
-            "volume": _clamp_volume(settings.get("volume", DEFAULT_SETTINGS["volume"])),
+            "volume": _clamp_volume(
+                settings.get("volume", DEFAULT_SETTINGS["volume"]),
+                DEFAULT_SETTINGS["volume"],
+            ),
+            "music_volume": _clamp_volume(
+                settings.get("music_volume", DEFAULT_SETTINGS["music_volume"]),
+                DEFAULT_SETTINGS["music_volume"],
+            ),
             "vim_keys": bool(settings.get("vim_keys", DEFAULT_SETTINGS["vim_keys"])),
             "reading_width": _nearest_width(
                 settings.get("reading_width", DEFAULT_SETTINGS["reading_width"])

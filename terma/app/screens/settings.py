@@ -14,7 +14,8 @@ from terma.app.theme import DIM, FAINT, GREEN, TEXT, clip, hints
 
 ROWS = (
     ("mute", "sound"),
-    ("volume", "volume"),
+    ("volume", "effects volume"),
+    ("music_volume", "music volume"),
     ("reading_width", "reading width"),
     ("vim_keys", "vim keys"),
     ("key_hints", "key hints"),
@@ -23,6 +24,7 @@ ROWS = (
 DESCRIPTIONS = {
     "mute": "mute or enable audio cues.",
     "volume": "sound effect level; use left / right to adjust.",
+    "music_volume": "background music level; use left / right to adjust.",
     "reading_width": "width of the story column; use left / right to adjust.",
     "vim_keys": "j / k move the cursor when this is on.",
     "key_hints": "show the dim key legend at the bottom of screens.",
@@ -88,6 +90,8 @@ class SettingsScreen(Screen[None]):
             return "off" if self._settings.get("mute") else "on"
         if key == "volume":
             return f"{round(float(self._settings.get('volume', 1.0)) * 100)}%"
+        if key == "music_volume":
+            return f"{round(float(self._settings.get('music_volume', 0.5)) * 100)}%"
         if key == "reading_width":
             return str(self._settings.get("reading_width", 76))
         if key == "vim_keys":
@@ -95,7 +99,7 @@ class SettingsScreen(Screen[None]):
         return "on" if self._settings.get("key_hints", True) else "off"
 
     def _value_style(self, key: str) -> str:
-        if key == "volume" or key == "reading_width":
+        if key in {"volume", "music_volume", "reading_width"}:
             return TEXT
         value = self._value(key)
         return GREEN if value == "on" else DIM
@@ -172,9 +176,9 @@ class SettingsScreen(Screen[None]):
         settings = dict(self._settings)
         if key in {"mute", "vim_keys", "key_hints"}:
             settings[key] = not bool(settings.get(key, False))
-        elif key == "volume":
-            volume = float(settings.get("volume", 1.0))
-            settings["volume"] = max(0.0, min(1.0, round(volume + delta * 0.1, 1)))
+        elif key in {"volume", "music_volume"}:
+            current = float(settings.get(key, 1.0 if key == "volume" else 0.5))
+            settings[key] = max(0.0, min(1.0, round(current + delta * 0.1, 1)))
         elif key == "reading_width":
             widths = list(READING_WIDTHS)
             current = settings.get("reading_width", 76)
@@ -191,6 +195,7 @@ class SettingsScreen(Screen[None]):
     def _commit(self, settings: dict, message: str = "saved") -> None:
         self.app.settings.update(settings)
         self.app.write_settings()
+        self.app.apply_audio_settings()
         self._feedback = message
         self._refresh_view()
 

@@ -228,10 +228,15 @@ class StoryScreen(Screen[None]):
         index = self._selected
         current = self.session.node
         function = None
+        sound = None
         if current is not None and 0 <= index < len(current.choices):
-            function = current.choices[index].get("function")
+            choice = current.choices[index]
+            function = choice.get("function")
+            sound = choice.get("sound")
 
         node = self.session.choose(index)
+        if sound:
+            self.app.play_sound_effect(str(sound))
         if node is None:
             self.query_one("#story-choices", Static).update(Text(END_TEXT, style=DIM))
             self._selected = -1
