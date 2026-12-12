@@ -24,6 +24,8 @@ dependencies = [
     "textual==8.2.8",
     "textualeffects==0.2.0",
     "terminaltexteffects>=0.15,<0.16",
+    "textual-image[textual]>=0.14.4",
+    "pillow>=12,<14",
 ]
 
 [tool.pyrefly]

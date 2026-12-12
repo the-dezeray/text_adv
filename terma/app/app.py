@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import os
 from collections.abc import Iterable
 
 from textual.app import App, SystemCommand
 from textual.binding import Binding
 from textual.screen import Screen
 
+from terma.app import media
 from terma.app.screens.about import AboutScreen
 from terma.app.screens.inventory import InventoryScreen
 from terma.app.screens.settings import SettingsScreen
@@ -34,6 +36,10 @@ class TermAApp(App[None]):
     TITLE = "TermA"
     SUB_TITLE = "a text adventure"
     ENABLE_COMMAND_PALETTE = True
+
+    # Temporary switch while iterating on the UI. Set back to True to let the
+    # mute/volume settings drive the sound player again.
+    AUDIO_ENABLED = False
 
     BINDINGS = [
         Binding("ctrl+q", "quit", "Quit"),
@@ -101,7 +107,11 @@ class TermAApp(App[None]):
         self.audio.effects_volume = float(self.settings.get("volume", 1.0))
         self.audio.music_volume = float(self.settings.get("music_volume", 0.5))
 
-        enable = not self.settings.get("mute", False) and not self.is_headless
+        enable = (
+            self.AUDIO_ENABLED
+            and not self.settings.get("mute", False)
+            and not self.is_headless
+        )
         self.audio.set_enabled(enable)
         if enable:
             self.audio.play_music("intro")
@@ -157,8 +167,27 @@ def main(argv: list[str] | None = None) -> None:
         default=DEFAULT_STORY,
         help=f"story YAML file in terma/assets/stories (default: {DEFAULT_STORY})",
     )
+    parser.add_argument(
+        "--no-images",
+        action="store_true",
+        help="disable icons and illustrations for this session",
+    )
+    parser.add_argument(
+        "--image-backend",
+        choices=("auto", "blocks", "native", "tgp", "sixel"),
+        default=None,
+        help="override the image renderer (default: auto)",
+    )
     args = parser.parse_args(argv)
-    TermAApp(story_file=args.story).run()
+    if args.no_images:
+        os.environ["TERMA_IMAGES"] = "off"
+    if args.image_backend:
+        os.environ["TERMA_IMAGE_BACKEND"] = args.image_backend
+
+    app = TermAApp(story_file=args.story)
+    # The terminal probe must run before Textual takes ownership of stdin.
+    media.configure_image_backend(app.settings)
+    app.run()
 
 
 if __name__ == "__main__":

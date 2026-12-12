@@ -5,10 +5,11 @@ from __future__ import annotations
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, VerticalScroll
+from textual.containers import Container, Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from terma.app.media import images_enabled, item_image_source
 from terma.app.theme import (
     DIM,
     FAINT,
@@ -17,6 +18,7 @@ from terma.app.theme import (
     clip,
     hints,
 )
+from terma.app.widgets.picture import Icon
 from terma.app.widgets.status import StatusBar
 from terma.game.session import GameSession
 
@@ -66,7 +68,9 @@ class InventoryScreen(Screen[None]):
             yield Static(id="inventory-header")
             with VerticalScroll(id="inventory-scroll"):
                 yield Static(id="inventory-list")
-            yield Static(id="inventory-detail")
+            with Horizontal(id="inventory-detail-row"):
+                yield Icon(id="inventory-icon")
+                yield Static(id="inventory-detail")
             yield Static(id="inventory-feedback")
             yield StatusBar(id="inventory-status")
             yield Static(
@@ -121,6 +125,7 @@ class InventoryScreen(Screen[None]):
         feedback = self.query_one("#inventory-feedback", Static)
         status = self.query_one("#inventory-status", StatusBar)
         keys = self.query_one("#inventory-keys", Static)
+        icon = self.query_one("#inventory-icon", Icon)
         if self._content_width() >= 44:
             keys.update(
                 hints(
@@ -145,9 +150,18 @@ class InventoryScreen(Screen[None]):
         if not items:
             list_widget.update(Text("your pack is empty.", style=DIM))
             detail.update("")
+            icon.set_source(None)
         else:
+            item = items[self._selected]
             list_widget.update(self._list_text(items))
-            detail.update(self._detail_text(items[self._selected]))
+            detail.update(self._detail_text(item))
+            source, kind = item_image_source(item)
+            icon.set_source(
+                source,
+                kind=kind,
+                enabled=images_enabled(self.app.settings)
+                and self._content_width() >= 44,
+            )
 
         feedback.update(Text(clip(self._feedback, self._content_width()), style=DIM))
         status.update_status(self.session.player)

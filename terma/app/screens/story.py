@@ -12,7 +12,9 @@ from textual.containers import Container, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from terma.app.media import images_enabled
 from terma.app.theme import DIM, FAINT, GREEN, STORY_WIDTH, TEXT, hints, story_text
+from terma.app.widgets.picture import Picture
 from terma.app.widgets.status import StatusBar
 from terma.game.session import GameSession
 
@@ -70,6 +72,7 @@ class StoryScreen(Screen[None]):
         with Container(id="story-stage", classes="stage reading"):
             yield Static(id="story-header")
             with VerticalScroll(id="story-panel"):
+                yield Picture(id="story-image", max_height=18)
                 yield Static(id="story-narration")
                 yield Static(id="story-choices")
             yield StatusBar(id="story-status")
@@ -107,11 +110,13 @@ class StoryScreen(Screen[None]):
         choices_widget = self.query_one("#story-choices", Static)
         status = self.query_one("#story-status", StatusBar)
         keys = self.query_one("#story-keys", Static)
+        image = self.query_one("#story-image", Picture)
 
         if node is None:
             header.update(Text("story unavailable", style=f"bold {DIM}"))
             narration.update(Text("Could not load the story YAML.", style=DIM))
             choices_widget.update("")
+            image.set_source(None)
             status.update_status(self.session.player)
             keys.update(self._key_hints())
             return
@@ -123,6 +128,12 @@ class StoryScreen(Screen[None]):
             )
         )
         narration.update(story_text(self.session.narration))
+        image.set_source(
+            self.session.image,
+            kind="story",
+            alt=self.session.image_alt,
+            enabled=images_enabled(self.app.settings),
+        )
 
         choices = self.session.choices
         if reset:

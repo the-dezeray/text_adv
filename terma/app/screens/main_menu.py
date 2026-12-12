@@ -10,6 +10,7 @@ from textual.screen import Screen
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
+from terma.app.brand import WORDMARK
 from terma.app.theme import hints
 
 
@@ -28,7 +29,7 @@ class MainMenuScreen(Screen[None]):
 
     def compose(self) -> ComposeResult:
         with Container(id="menu-stage", classes="stage narrow"):
-            yield Static("TERMA", id="menu-heading")
+            yield Static(WORDMARK, id="menu-heading")
             yield Static("main menu", id="menu-subheading")
             yield OptionList(
                 *[

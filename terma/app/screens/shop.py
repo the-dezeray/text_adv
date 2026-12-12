@@ -7,11 +7,13 @@ from dataclasses import dataclass
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, VerticalScroll
+from textual.containers import Container, Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from terma.app.media import images_enabled, item_image_source
 from terma.app.theme import DIM, FAINT, GREEN, TEXT, clip, hints
+from terma.app.widgets.picture import Icon
 from terma.game.session import GameSession
 from terma.objects.item import ItemFactory
 from terma.objects.weapon import WeaponFactory
@@ -80,7 +82,9 @@ class ShopScreen(Screen[None]):
             yield Static(id="shop-mode")
             with VerticalScroll(id="shop-scroll"):
                 yield Static(id="shop-list")
-            yield Static(id="shop-detail")
+            with Horizontal(id="shop-detail-row"):
+                yield Icon(id="shop-icon")
+                yield Static(id="shop-detail")
             yield Static(id="shop-feedback")
             yield Static(
                 hints(
@@ -145,6 +149,7 @@ class ShopScreen(Screen[None]):
         detail = self.query_one("#shop-detail", Static)
         feedback = self.query_one("#shop-feedback", Static)
         keys = self.query_one("#shop-keys", Static)
+        icon = self.query_one("#shop-icon", Icon)
         if self._content_width() >= 44:
             keys.update(
                 hints(
@@ -174,9 +179,18 @@ class ShopScreen(Screen[None]):
             )
             list_widget.update(Text(empty, style=DIM))
             detail.update("")
+            icon.set_source(None)
         else:
+            entry = entries[self._selected]
             list_widget.update(self._list_text(entries))
-            detail.update(self._detail_text(entries[self._selected]))
+            detail.update(self._detail_text(entry))
+            source, kind = item_image_source(entry[0])
+            icon.set_source(
+                source,
+                kind=kind,
+                enabled=images_enabled(self.app.settings)
+                and self._content_width() >= 44,
+            )
 
         feedback.update(Text(clip(self._feedback, self._content_width()), style=DIM))
 

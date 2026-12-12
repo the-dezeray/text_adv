@@ -9,7 +9,7 @@ from textual.containers import Container
 from textual.screen import Screen
 from textual.widgets import Static
 
-from terma.app.settings import READING_WIDTHS, reset_settings
+from terma.app.settings import IMAGE_BACKENDS, READING_WIDTHS, reset_settings
 from terma.app.theme import DIM, FAINT, GREEN, TEXT, clip, hints
 
 ROWS = (
@@ -19,6 +19,8 @@ ROWS = (
     ("reading_width", "reading width"),
     ("vim_keys", "vim keys"),
     ("key_hints", "key hints"),
+    ("show_images", "images"),
+    ("image_backend", "image renderer"),
 )
 
 DESCRIPTIONS = {
@@ -28,6 +30,8 @@ DESCRIPTIONS = {
     "reading_width": "width of the story column; use left / right to adjust.",
     "vim_keys": "j / k move the cursor when this is on.",
     "key_hints": "show the dim key legend at the bottom of screens.",
+    "show_images": "show item icons and story illustrations when available.",
+    "image_backend": "auto picks native graphics when the terminal supports it; restart to apply.",
 }
 
 
@@ -96,10 +100,15 @@ class SettingsScreen(Screen[None]):
             return str(self._settings.get("reading_width", 76))
         if key == "vim_keys":
             return "on" if self._settings.get("vim_keys", True) else "off"
+        if key == "show_images":
+            return "on" if self._settings.get("show_images", True) else "off"
+        if key == "image_backend":
+            stored = str(self._settings.get("image_backend", "auto"))
+            return "native" if stored in {"tgp", "sixel", "native"} else stored
         return "on" if self._settings.get("key_hints", True) else "off"
 
     def _value_style(self, key: str) -> str:
-        if key in {"volume", "music_volume", "reading_width"}:
+        if key in {"volume", "music_volume", "reading_width", "image_backend"}:
             return TEXT
         value = self._value(key)
         return GREEN if value == "on" else DIM
@@ -174,7 +183,7 @@ class SettingsScreen(Screen[None]):
     def _adjust(self, delta: int) -> None:
         key = ROWS[self._selected][0]
         settings = dict(self._settings)
-        if key in {"mute", "vim_keys", "key_hints"}:
+        if key in {"mute", "vim_keys", "key_hints", "show_images"}:
             settings[key] = not bool(settings.get(key, False))
         elif key in {"volume", "music_volume"}:
             current = float(settings.get(key, 1.0 if key == "volume" else 0.5))
@@ -184,6 +193,20 @@ class SettingsScreen(Screen[None]):
             current = settings.get("reading_width", 76)
             index = widths.index(current) if current in widths else 2
             settings["reading_width"] = widths[(index + delta) % len(widths)]
+        elif key == "image_backend":
+            current = str(settings.get("image_backend", "auto"))
+            if current in {"tgp", "sixel"}:
+                current = "native"
+            index = (
+                IMAGE_BACKENDS.index(current)
+                if current in IMAGE_BACKENDS
+                else 0
+            )
+            settings["image_backend"] = IMAGE_BACKENDS[
+                (index + delta) % len(IMAGE_BACKENDS)
+            ]
+            self._commit(settings, message="saved; restart to apply")
+            return
         self._commit(settings)
 
     def action_activate(self) -> None:

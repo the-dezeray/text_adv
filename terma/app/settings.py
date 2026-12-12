@@ -11,6 +11,8 @@ from terma.util.paths import asset
 CONFIG_FILE = asset("config", "config.yaml")
 
 READING_WIDTHS = (60, 68, 76, 84)
+IMAGE_BACKENDS = ("auto", "blocks", "native")
+_IMAGE_BACKEND_VALUES = {"auto", "blocks", "native", "tgp", "sixel"}
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "mute": False,
@@ -19,7 +21,14 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "vim_keys": True,
     "reading_width": 76,
     "key_hints": True,
+    "show_images": True,
+    "image_backend": "auto",
 }
+
+
+def _image_backend(value: Any) -> str:
+    text = str(value).strip().lower()
+    return text if text in _IMAGE_BACKEND_VALUES else str(DEFAULT_SETTINGS["image_backend"])
 
 
 def _clamp_volume(value: Any, default: float = 1.0) -> float:
@@ -70,6 +79,12 @@ def load_settings() -> dict[str, Any]:
             stored.get("reading_width", DEFAULT_SETTINGS["reading_width"])
         ),
         "key_hints": bool(stored.get("key_hints", DEFAULT_SETTINGS["key_hints"])),
+        "show_images": bool(
+            stored.get("show_images", DEFAULT_SETTINGS["show_images"])
+        ),
+        "image_backend": _image_backend(
+            stored.get("image_backend", DEFAULT_SETTINGS["image_backend"])
+        ),
     }
 
 
@@ -93,6 +108,12 @@ def save_settings(settings: dict[str, Any]) -> None:
                 settings.get("reading_width", DEFAULT_SETTINGS["reading_width"])
             ),
             "key_hints": bool(settings.get("key_hints", DEFAULT_SETTINGS["key_hints"])),
+            "show_images": bool(
+                settings.get("show_images", DEFAULT_SETTINGS["show_images"])
+            ),
+            "image_backend": _image_backend(
+                settings.get("image_backend", DEFAULT_SETTINGS["image_backend"])
+            ),
         }
     )
     config["settings"] = stored

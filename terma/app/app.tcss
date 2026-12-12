@@ -75,8 +75,10 @@ MainMenuScreen {
 
 #menu-heading {
     width: 100%;
+    height: auto;
     color: $green;
     text-style: bold;
+    margin-bottom: 1;
 }
 
 #menu-subheading {
@@ -138,6 +140,12 @@ StoryScreen {
     height: 1fr;
     background: transparent;
     scrollbar-size-vertical: 0;
+}
+
+#story-image {
+    width: auto;
+    height: auto;
+    margin-bottom: 1;
 }
 
 #story-narration {
@@ -210,8 +218,28 @@ ShopScreen {
     padding: 1 0 0 0;
 }
 
+#inventory-detail-row,
+#shop-detail-row {
+    width: 100%;
+    height: auto;
+    margin-top: 1;
+    padding: 1 0 0 0;
+    border-top: solid $faint;
+}
+
 #inventory-detail,
-#shop-detail,
+#shop-detail {
+    width: 1fr;
+    height: auto;
+}
+
+#inventory-icon,
+#shop-icon {
+    width: 16;
+    height: 8;
+    margin-right: 2;
+}
+
 #settings-detail {
     width: 100%;
     height: auto;

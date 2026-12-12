@@ -4,7 +4,6 @@ from terma.util.file_handler import load_yaml_file
 from terma.util.logger import logger
 
 from terma.util.paths import world_asset
-from terma.objects.weapon import EffectType
 
 
 class entity:
@@ -16,6 +15,7 @@ class entity:
         self.level: int = kwargs.pop("level", 1)
         self.archetype: str = kwargs.pop("archetype", "brute")
         self.description: str = kwargs.pop("description", "")
+        self.img: str = kwargs.pop("img", "")
 
         # Stat blocks — read from kwargs, never overwrite to None
         self.max_hp: int = kwargs.get("max_hp", self.level * 20)
@@ -49,6 +49,7 @@ class entity:
             "name": self.name,
             "level": self.level,
             "archetype": self.archetype,
+            "img": self.img,
             "max_hp": self.max_hp,
             "hp": self.hp,
             "attack": self.attack,

@@ -1,4 +1,3 @@
-from pycparser.c_ast import Enum
 """Story management system for the text adventure game."""
 
 from typing import Dict, Any, Optional, List, Union
@@ -14,6 +13,8 @@ class StoryNode:
         self.id = str(node_id)  # Convert node_id to string
         self.location = data.get("location")
         self.text = data.get("text", "")
+        self.image = data.get("image")
+        self.image_alt = data.get("image_alt", "")
         self.choices = data.get("choices", [])
         
     def get_next_node_id(self, choice_index: int) -> Optional[str]:

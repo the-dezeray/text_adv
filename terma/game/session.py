@@ -58,6 +58,18 @@ class GameSession:
         return PLACEHOLDER_RE.sub("", node.text or "").strip()
 
     @property
+    def image(self) -> str | None:
+        """Optional image id/path for the current story node."""
+        node = self.node
+        return getattr(node, "image", None) if node else None
+
+    @property
+    def image_alt(self) -> str:
+        """Text fallback for the current story image."""
+        node = self.node
+        return str(getattr(node, "image_alt", "") or "") if node else ""
+
+    @property
     def story_name(self) -> str:
         return self.game_engine.story_name
 

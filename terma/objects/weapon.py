@@ -3,7 +3,7 @@ from terma.util.logger import logger
 from terma.util.paths import world_asset
 from terma.objects.item import Item
 from enum import Enum
-from typing import List, TypedDict, Optional,cast
+from typing import List, Optional
 
 
 class EffectType(Enum):
@@ -39,6 +39,7 @@ class WeaponItem(Item):
         self.cursed: bool = kwargs.get("cursed", False)
         self.description: Optional[str] = kwargs.get("description")
         self.rarity: Optional[int] = kwargs.get("rarity")
+        self.img: str = kwargs.get("img", "")
 
     def _parse_effects(self, effects: List[str]) -> List[EffectType]:
         valid_effects = []
@@ -71,7 +72,8 @@ class WeaponItem(Item):
             "crit": self.crit,
             "cursed": self.cursed,
             "description": self.description,
-            "rarity": self.rarity
+            "rarity": self.rarity,
+            "img": self.img,
         }
     def __repr__(self):
         return f"<WeaponItem name={self.name}, damage={self.damage}, effects={[e.value for e in self.effects]}, rarity={self.rarity}>"
