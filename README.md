@@ -1,14 +1,14 @@
-# TermA ![License](https://img.shields.io/github/license/the-deezeray/text_adv)
+# TermA ![License](https://img.shields.io/github/license/the-dezeray/text_adv)
 
-![TermA](/terma-high-resolution-logo-transparent(1).png?raw=true "TermA")
+![TermA](docs/assets/terma-high-resolution-logo-transparent(1).png "TermA")
 
 **TermA (Terminal Adventure)** is a rich text-based adventure game built with Python and the Textual library. It features an interactive story system with configurable chapters, sound effects, and a modern terminal interface.
 
 ## Demo
-https://github.com/the-dezeray/text_adv/demo_vid.mp4
+https://github.com/the-dezeray/text_adv/blob/main/docs/assets/demo_vid.mp4
 
-![Fight Demo](/demo.gif?raw=true "Demo")
-![Fight Demo](/fight_demo.png?raw=true "Combat System Demo")
+![Fight Demo](docs/assets/demo.gif "Demo")
+![Fight Demo](docs/assets/fight_demo.png "Combat System Demo")
 
 ## Features
 
@@ -62,6 +62,8 @@ most recent save recorded in `terma/assets/config/config.yaml`.
 | Option | Description | Example |
 |--------|-------------|---------|
 | `--story` | Story YAML file from `terma/assets/stories` | `uv run python -m terma --story gemini_story.yaml` |
+| `--no-images` | Disable icons and illustrations for the session | `uv run python -m terma --no-images` |
+| `--image-backend` | Force an image renderer: `auto`, `blocks`, `native`, `tgp` or `sixel` | `uv run python -m terma --image-backend blocks` |
 
 ### Keys
 
@@ -140,13 +142,15 @@ Each story node contains:
 
 ```
 text_adv/
-├── core/           # Core game logic
-├── data/           # Configuration and story files
-├── objects/        # Game objects and entities
-├── ui/             # User interface components
-├── util/           # Utility functions
-├── tests/          # Test files
-└── assets/         # Game assets (images, sounds)
+├── terma/
+│   ├── app/        # Textual app, screens, widgets and media helpers
+│   ├── core/       # Story engine, events and AI helpers
+│   ├── game/       # Game session and save handling
+│   ├── objects/    # Player, items, weapons and entities
+│   ├── util/       # Paths, config, logging and sound helpers
+│   └── assets/     # Stories, world data, saves, images and sounds
+├── tests/          # Test suite
+└── docs/           # Screenshots, demo media and design notes
 ```
 
 ### Running Tests
@@ -155,23 +159,16 @@ text_adv/
 uv run pytest
 ```
 
-### Development Mode
-
-For development with automatic file reloading:
-
-```bash
-python debug.py -d
-```
-
 ## Dependencies
 
 Key dependencies include:
 
-- **Rich**: Terminal formatting and UI
-- **PyYAML**: YAML file parsing
-- **ReadChar**: Keyboard input handling
+- **Textual**: Terminal UI framework
+- **Rich**: Terminal formatting and layout
+- **PyYAML**: Story and configuration parsing
 - **Pygame**: Audio support
-- **Google Generative AI**: AI-powered content generation
+- **textual-image / rich-pixels / Pillow**: Native and block-art image rendering
+- **Google Generative AI**: Optional AI-powered content helpers
 
 ## Contributing
 
@@ -192,16 +189,19 @@ This project is licensed under the terms specified in the LICENSE file.
 - [ ] Enhanced AI story generation
 - [ ] More interactive NPCs
 - [ ] Advanced combat system
-- [ ] Save/load functionality
+- [x] Save/load functionality
 - [ ] User-generated content support
 - [ ] Multiplayer capabilities
 
 ### Current Status
 
 - ✅ Core game engine
-- ✅ Rich terminal interface
+- ✅ Textual terminal interface
 - ✅ YAML-based story system
+- ✅ Inventory, shop and settings screens
+- ✅ Image rendering (Sixel/TGP with block-art fallback)
 - ✅ Sound integration
+- ✅ Save/load
 - ✅ Debug tools
 - 🔄 AI generation (disabled, coming soon)
 
