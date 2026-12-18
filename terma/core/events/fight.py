@@ -330,19 +330,16 @@ def fight(
                 state.add_log("[green]You brace for defense — next incoming hit is halved.[/green]")
 
             elif action == "item":
-                # Use a consumable item
-                consumables = [i for i in player.inventory.items if getattr(i, "type", "") == "item"]
-                if not consumables:
+                # Use a consumable item (real heal_amount from items.yaml;
+                # consume_item handles removing/decrementing the item)
+                from terma.core.events.use_item import consume_item
+                used_item, healed = consume_item(player)
+                if used_item is None:
                     state.add_log("You have no usable items!")
+                elif healed == 0:
+                    state.add_log(f"Already at full HP — {used_item.name} not used!")
                 else:
-                    # Simple: just pick the first consumable and apply a generic heal
-                    item = consumables[0]
-                    heal = 15  # default; could read item.heal_amount
-                    player.modify_attribute("hp", heal, f"used {item.name}")
-                    state.add_log(f"You use {item.name} and recover [green]{heal}[/green] HP.")
-                    # Remove one charge / consume
-                    if hasattr(player.inventory, "items"):
-                        player.inventory.items.remove(item)
+                    state.add_log(f"You use {used_item.name} and recover [green]{healed}[/green] HP.")
 
             elif action == "flee":
                 if try_flee(player.agility, focus.agility):
