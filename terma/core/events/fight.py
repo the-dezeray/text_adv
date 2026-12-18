@@ -103,9 +103,13 @@ def compute_damage(
     mitigation = max(0.0, min(mitigation, MAX_MITIGATION))
     dmg = int(dmg * (1 - mitigation))
 
-    # Resistances (per-effect % reduction)
+    # Resistances: only apply if the weapon has a matching effect
+    attack_effects = set()
+    if weapon and weapon.effects:
+        attack_effects = {eff.value for eff in weapon.effects}
+    
     for eff_name, res_pct in getattr(defender, "resistances", {}).items():
-        if eff_name in EFFECT_DAMAGE:
+        if eff_name in EFFECT_DAMAGE and eff_name in attack_effects:
             dmg = int(dmg * (1 - res_pct))
 
     # Minimum 1 damage
@@ -196,7 +200,7 @@ def try_flee(player_agility: int, enemy_agility: int) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Main fight entry point
+# Main fight entry point (callback-driven)
 # ---------------------------------------------------------------------------
 
 @event_logger
@@ -222,8 +226,6 @@ def fight(
     - Full loot / gold drops
     - on_victory / on_defeat story hooks (backward-compatible)
     """
-    from terma.core.core import Core as CoreType
-
     # --- Bootstrapping ---
     if entity is None and enemies is None:
         logger.error("fight(): no entity or enemies provided")
@@ -255,202 +257,273 @@ def fight(
     state.initiative_order = sorted(all_actors, key=lambda a: init_scores[id(a)], reverse=True)
     state.add_log(f"Initiative: {[a.name for a in state.initiative_order]}")
 
-    # Assign turn indices
-    for i, actor in enumerate(state.initiative_order):
-        actor.turn = (actor is player)  # player starts if they are first; else enemy first
-
-    # --- Combat loop ---
+    # --- Mark fight as active ---
     core.in_fight = True
     core.entity = focus  # keep backward compat for UI hooks
 
-    while core.running and core.in_fight and not player.is_dead():  # type: ignore[attr-defined]
-        state.round_num += 1
-        state.add_log(f"--- Round {state.round_num} ---")
+    # Store combat state on core so callbacks can access it
+    core._combat_state = state
+    core._combat_enemies = enemies
+    core._combat_focus = focus
+    core._combat_on_victory = on_victory
+    core._combat_on_defeat = on_defeat
+    core._combat_reward = reward
 
-        # ---- Status tick at round start ----
-        delta = tick_statuses(player)
+    # Start the first round
+    _start_round(core)
+
+
+# ---------------------------------------------------------------------------
+# Round flow (callback-driven, no blocking loops)
+# ---------------------------------------------------------------------------
+
+def _start_round(core) -> None:
+    """Begin a new combat round: tick effects, check deaths, show player menu."""
+    if not getattr(core, "in_fight", False):
+        return
+    
+    state: CombatState = getattr(core, "_combat_state", None)
+    enemies: list = getattr(core, "_combat_enemies", [])
+    focus = getattr(core, "_combat_focus", None)
+    on_victory = getattr(core, "_combat_on_victory", None)
+    on_defeat = getattr(core, "_combat_on_defeat", None)
+    reward = getattr(core, "_combat_reward", None)
+    
+    if state is None:
+        logger.error("_start_round: no combat state")
+        return
+    
+    player: Player = core.player
+    
+    # Increment round
+    state.round_num += 1
+    state.add_log(f"--- Round {state.round_num} ---")
+    
+    # Reset player defending at start of round
+    player.defending = False
+    
+    # ---- Tick status effects ----
+    # Tick player effects
+    delta = player.tick_effects()
+    if delta != 0:
+        player.modify_attribute("hp", delta, "status effects")
+        sign = "+" if delta > 0 else ""
+        state.add_log(f"Player {sign}{delta} HP from status effects.")
+    
+    # Tick each enemy's effects
+    for e in enemies:
+        if not e.is_alive():
+            continue
+        delta = tick_statuses(e)
         if delta != 0:
-            sign = "" if delta > 0 else "-"
-            state.add_log(f"Player {sign}{delta} HP from status effects.")
+            e.hp += delta
+            sign = "+" if delta > 0 else ""
+            state.add_log(f"{e.name} {sign}{delta} HP from status effects.")
+    
+    # ---- Check for dead combatants after tick ----
+    alive_enemies = [e for e in enemies if e.is_alive()]
+    if not alive_enemies:
+        core.in_fight = False
+        _resolve_victory(core, state, alive_enemies, enemies, on_victory, reward)
+        return
+    
+    if player.is_dead():
+        core.in_fight = False
+        _resolve_defeat(core, state, on_defeat)
+        return
+    
+    # Show player action menu
+    _player_action_menu(core, state, enemies, focus, on_victory, on_defeat, reward)
 
-        # Tick each enemy's effects
-        for e in enemies:
-            delta = tick_statuses(e)
-            if delta != 0:
-                state.add_log(f"{e.name} {'' if delta > 0 else ''}{delta} HP from status effects.")
 
-        # ---- Check for dead combatants after tick ----
-        # Remove dead enemies
-        alive_enemies = [e for e in enemies if e.is_alive()]
-        if not alive_enemies:
-            # Victory
-            state.add_log(f"{focus.name} has been defeated!")
-            core.in_fight = False
-            _resolve_victory(core, state, alive_enemies, enemies, on_victory, reward)
-            return
+def _player_action_menu(core, state: CombatState, enemies: list, focus, on_victory, on_defeat, reward) -> None:
+    """Display the player's action options and return (non-blocking)."""
+    if not getattr(core, "in_fight", False):
+        return
+    
+    player: Player = core.player
+    if player.is_dead():
+        return
+    
+    # Show round summary
+    core.console.print(ui_text_panel(text="\n".join(state.log[-10:])))
+    
+    # Build action options
+    def do_attack():
+        _resolve_player_action(core, state, "attack", enemies, focus, on_victory, on_defeat, reward)
+    
+    def do_defend():
+        _resolve_player_action(core, state, "defend", enemies, focus, on_victory, on_defeat, reward)
+    
+    def do_item():
+        _resolve_player_action(core, state, "item", enemies, focus, on_victory, on_defeat, reward)
+    
+    def do_flee():
+        _resolve_player_action(core, state, "flee", enemies, focus, on_victory, on_defeat, reward)
+    
+    # Print options
+    core.console.print(Option(text="Attack", func=do_attack))
+    core.console.print(Option(text="Defend", func=do_defend))
+    core.console.print(Option(text="Item", func=do_item))
+    core.console.print(Option(text="Flee", func=do_flee))
 
-        # Player HP check after tick
-        if player.hp <= 0:
-            core.in_fight = False
-            _resolve_defeat(core, state, on_defeat)
-            return
 
-        # ---- Player turn ---- 
-        actor = state.initiative_order[state.turn_index]
-        if actor is player:
-            state.add_log(f"[bold blue]Your Turn[/bold blue]")
-            # Present action menu: Attack / Defend / Item / Flee
-            action = _player_action_menu(core, state, enemies)
-            if action == "attack":
-                # Player selects a weapon from their inventory
-                attack_weapons = [w for w in player.inventory.weapons(type="attack")]
-                if not attack_weapons:
-                    state.add_log("You have no weapons ready to attack!")
-                    # Skip to enemy turn
-                    state.turn_index = (state.turn_index + 1) % len(state.initiative_order)
-                    continue
-                # Show weapon grid; weapon option handles the deal_damage logic internally
-                # For now, just use the first attack weapon
-                weapon = attack_weapons[0]
-                # Enemy defence check
-                if any(e.defending for e in enemies):
-                    state.add_log("Some enemies are defending!")
-                    # Reduce damage by half for defending enemies
-                    for e in enemies:
-                        if e.defending:
-                            dmg = max(1, weapon.damage // 2)
-                            e.hp -= dmg
-                            state.add_log(f"{e.name} takes [red]{dmg}[/red] reduced damage (defending).")
-                            e.defending = False
-                            continue  # skip deal_damage for this enemy loop iteration
-                        # Normal damage
-                        total = compute_damage(weapon.damage, player, e, weapon)
-                        e.hp -= total
-                        crit_tag = " [CRIT]" if random.random() * 100 <= weapon.crit else ""
-                        state.add_log(f"You deal [bright_red]{total}[/bright_red] damage to {e.name}{crit_tag}.")
-                else:
-                    # No defending enemies — normal damage
-                    for e in enemies:
-                        total = compute_damage(weapon.damage, player, e, weapon)
-                        e.hp -= total
-                        crit_tag = " [CRIT]" if random.random() * 100 <= weapon.crit else ""
-                        state.add_log(f"You deal [bright_red]{total}[/bright_red] damage to {e.name}{crit_tag}.")
-
-                # Vampirism heal (if weapon has vamperism effect)
-                if weapon and any(eff.value == "vamperism" for eff in weapon.effects):
-                    heal = int(weapon.damage * VAMPERISM_LEECH)
-                    player.modify_attribute("hp", heal, "vamperism leech")
-                    state.add_log(f"You heal [green]{heal}[/green] HP from vamperism.")
-
-            elif action == "defend":
-                player.defending = True
-                state.add_log("[green]You brace for defense — next incoming hit is halved.[/green]")
-
-            elif action == "item":
-                # Use a consumable item (real heal_amount from items.yaml;
-                # consume_item handles removing/decrementing the item)
-                from terma.core.events.use_item import consume_item
-                used_item, healed = consume_item(player)
-                if used_item is None:
-                    state.add_log("You have no usable items!")
-                elif healed == 0:
-                    state.add_log(f"Already at full HP — {used_item.name} not used!")
-                else:
-                    state.add_log(f"You use {used_item.name} and recover [green]{healed}[/green] HP.")
-
-            elif action == "flee":
-                if try_flee(player.agility, focus.agility):
-                    state.add_log("[green]You successfully flee![/green]")
-                    core.goto_next()
-                    core.in_fight = False
-                    state.fled = True
-                    return
-                else:
-                    state.add_log("[red]Failed to flee — enemy free hit![/red]")
-                    # Enemy free hit after failed flee
-                    for e in enemies:
-                        total = compute_damage(e.attack, e, player)
-                        player.hp -= total
-                        state.add_log(f"{e.name} free hits you for [red]{total}[/red] damage!")
-
-            # End of player turn — advance initiative
-            state.turn_index = (state.turn_index + 1) % len(state.initiative_order)
-
-        # ---- Enemy turn ----
+def _resolve_player_action(core, state: CombatState, action: str, enemies: list, focus, on_victory, on_defeat, reward) -> None:
+    """Resolve the player's chosen action synchronously."""
+    if not getattr(core, "in_fight", False):
+        return
+    
+    player: Player = core.player
+    
+    if action == "attack":
+        # Get first attack weapon from inventory
+        attack_weapons = [w for w in player.inventory.weapons(type="attack")]
+        if not attack_weapons:
+            state.add_log("You have no weapons ready to attack!")
         else:
-            # This actor is an enemy
-            enemy = actor
-            action = enemy_choose_action(enemy, {
-                "round_num": state.round_num,
-                "initiative_order": state.initiative_order,
-                "player_agility": player.agility,
-            })
-            state.add_log(f"{enemy.name} chooses: {action}.")
-
-            if action == "attack":
-                # Enemy attacks with its base attack value (no weapon usually)
-                # but some may be generated with a weapon via YAML function
-                player_defending = player.defending
-                for e in [enemy]:  # iterate the active enemy
-                    total = compute_damage(e.attack, e, player)
-                    if player_defending:
-                        total = max(1, total // 2)
-                        e.defending = False  # reset after using
-                    player.hp -= total
-                    state.add_log(f"{enemy.name} attacks you for [red]{total}[/red] damage!")
-                    if player_defending:
-                        state.add_log("[green]Your defense reduced the damage by half.[/green]")
-
-            elif action == "defend":
-                enemy.defending = True
-                state.add_log(f"{enemy.name} braces for defense.")
-
-            elif action == "ability":
-                # Caster applies a status effect (e.g., poison, frost)
-                # Pick a random effect from the entity's known effects or defaults
-                effect_name = random.choice(["poison", "frost", "burn"])
-                # Apply via the existing apply_effect path or just set it
-                # For now: reduce player HP and record the effect
-                per_turn = -10 if effect_name == "poison" else -8
-                player.modify_attribute("hp", per_turn, f"hit by {effect_name}")
-                enemy.add_effect(effect_name, turns=3, per_turn=per_turn)
-                state.add_log(f"{enemy.name} casts {effect_name} on you! (-{abs(per_turn)} HP per round for 3 rounds).")
-
-            elif action == "flee":
-                # Enemy flees — rare but possible; player gets free hit
-                if try_flee(enemy.agility, player.agility):
-                    state.add_log(f"[green]{enemy.name} flees![/green]")
-                    core.goto_next()
-                    core.in_fight = False
-                    state.fled = True
-                    return
-                else:
-                    state.add_log(f"[red]{enemy.name} failed to flee — you get a free hit![/red]")
-                    total = compute_damage(player.attack, player, enemy)
-                    enemy.hp -= total
-                    state.add_log(f"You deal [bright_red]{total}[/bright_red] damage to {enemy.name} as they flee!")
-
-            # Advance initiative
-            state.turn_index = (state.turn_index + 1) % len(state.initiative_order)
-
-        # ---- Post-round checks ----
-        # Remove enemies with hp <= 0
-        alive_enemies = [e for e in enemies if e.is_alive()]
-        if not alive_enemies:
+            weapon = attack_weapons[0]
+            alive_enemies = [e for e in enemies if e.is_alive()]
+            
+            for e in alive_enemies:
+                # Single crit roll for this enemy
+                is_crit = random.random() * 100 <= weapon.crit
+                total = compute_damage(weapon.damage, player, e, weapon, is_crit=is_crit)
+                
+                # Check defending
+                if e.defending:
+                    total = max(1, total // 2)
+                    e.defending = False
+                    state.add_log(f"{e.name} was defending — damage halved!")
+                
+                # Apply damage
+                e.hp -= total
+                crit_tag = " [CRIT]" if is_crit else ""
+                state.add_log(f"You deal [bright_red]{total}[/bright_red] damage to {e.name}{crit_tag}.")
+            
+            # Vampirism heal (once, based on weapon base damage)
+            if weapon and any(getattr(eff, "value", None) == "vamperism" for eff in weapon.effects):
+                heal = int(weapon.damage * VAMPERISM_LEECH)
+                player.modify_attribute("hp", heal, "vamperism leech")
+                state.add_log(f"You heal [green]{heal}[/green] HP from vamperism.")
+    
+    elif action == "defend":
+        player.defending = True
+        state.add_log("[green]You brace for defense — next incoming hit is halved.[/green]")
+    
+    elif action == "item":
+        from terma.core.events.use_item import consume_item
+        used_item, healed = consume_item(player)
+        if used_item is None:
+            state.add_log("You have no usable items!")
+        elif healed == 0:
+            state.add_log(f"Already at full HP — {used_item.name} not used!")
+        else:
+            state.add_log(f"You use {used_item.name} and recover [green]{healed}[/green] HP.")
+    
+    elif action == "flee":
+        if try_flee(player.agility, focus.agility):
+            state.add_log("[green]You successfully flee![/green]")
             core.in_fight = False
-            _resolve_victory(core, state, alive_enemies, enemies, on_victory, reward)
+            core.goto_next()
             return
+        else:
+            state.add_log("[red]Failed to flee — enemy free hit![/red]")
+            # Free hit from each living enemy
+            for e in enemies:
+                if not e.is_alive():
+                    continue
+                total = compute_damage(e.attack, e, player)
+                player.modify_attribute("hp", -total, f"free hit from {e.name}")
+                state.add_log(f"{e.name} free hits you for [red]{total}[/red] damage!")
+    
+    # Check for victory/defeat
+    alive_enemies = [e for e in enemies if e.is_alive()]
+    if not alive_enemies:
+        core.in_fight = False
+        _resolve_victory(core, state, alive_enemies, enemies, on_victory, reward)
+        return
+    
+    if player.is_dead():
+        core.in_fight = False
+        _resolve_defeat(core, state, on_defeat)
+        return
+    
+    # Proceed to enemy phase
+    _enemy_phase(core, state, enemies, focus, on_victory, on_defeat, reward)
 
-        if player.hp <= 0:
-            core.in_fight = False
-            _resolve_defeat(core, state, on_defeat)
-            return
 
-        # Small breathe before next round
-        yield  # (kept for generator pattern if needed; not actually used)
+def _enemy_phase(core, state: CombatState, enemies: list, focus, on_victory, on_defeat, reward) -> None:
+    """Process all living enemy turns, then loop back to next round."""
+    if not getattr(core, "in_fight", False):
+        return
+    
+    player: Player = core.player
+    
+    for e in enemies:
+        if not e.is_alive():
+            continue
+        
+        action = enemy_choose_action(e, {
+            "round_num": state.round_num,
+            "initiative_order": state.initiative_order,
+            "player_agility": player.agility,
+        })
+        state.add_log(f"{e.name} chooses: {action}.")
+        
+        if action == "attack":
+            total = compute_damage(e.attack, e, player)
+            if player.defending:
+                total = max(1, total // 2)
+                state.add_log("[green]Your defense reduced the damage by half.[/green]")
+                player.defending = False
+            player.modify_attribute("hp", -total, f"hit by {e.name}")
+            state.add_log(f"{e.name} attacks you for [red]{total}[/red] damage!")
+        
+        elif action == "defend":
+            e.defending = True
+            state.add_log(f"{e.name} braces for defense.")
+        
+        elif action == "ability":
+            # Caster applies a status effect to the PLAYER
+            effect_name = random.choice(["poison", "frost", "burn"])
+            per_turn = -10 if effect_name == "poison" else -8
+            # Apply immediate damage
+            player.modify_attribute("hp", per_turn, f"hit by {effect_name}")
+            # Attach effect to the PLAYER (not the enemy!)
+            player.add_effect(effect_name, turns=3, per_turn=per_turn)
+            state.add_log(f"{e.name} casts {effect_name} on you! ({per_turn} HP per round for 3 rounds).")
+        
+        elif action == "flee":
+            if try_flee(e.agility, player.agility):
+                state.add_log(f"[green]{e.name} flees![/green]")
+                core.in_fight = False
+                core.goto_next()
+                return
+            else:
+                state.add_log(f"[red]{e.name} failed to flee — you get a free hit![/red]")
+                total = compute_damage(player.attack, player, e)
+                e.hp -= total
+                state.add_log(f"You deal [bright_red]{total}[/bright_red] damage to {e.name} as they flee!")
+    
+    # Check for victory/defeat after enemy phase
+    alive_enemies = [e for e in enemies if e.is_alive()]
+    if not alive_enemies:
+        core.in_fight = False
+        _resolve_victory(core, state, alive_enemies, enemies, on_victory, reward)
+        return
+    
+    if player.is_dead():
+        core.in_fight = False
+        _resolve_defeat(core, state, on_defeat)
+        return
+    
+    # Loop back to start next round
+    _start_round(core)
 
-    # Loop exit — something set core.in_fight = False internally
 
+# ---------------------------------------------------------------------------
+# Victory / Defeat resolution
+# ---------------------------------------------------------------------------
 
 def _resolve_victory(
     core,
@@ -461,8 +534,6 @@ def _resolve_victory(
     reward: REWARDS | None,
 ) -> None:
     """Handle everything after a win: loot, XP, level-up, story hooks."""
-    from terma.objects.player import Player
-
     player: Player = core.player
     state.add_log("[bold green]Victory![/bold green]")
 
