@@ -61,12 +61,11 @@ def resolve_persuade(
     else:
         logger.info(f"resolve_persuade(): failure (roll={roll:.2f} >= {chance:.2f}, target={target}, difficulty={difficulty})")
         core.console.print(ui_text_panel(text=f"Your words fail to persuade {label}."))
-
-    if callable(on_fail):
-        on_fail()
-    elif isinstance(on_fail, str) and ("(" in on_fail or "." in on_fail):
-        from terma.core.function_runner import execute_string
-        execute_string(core, on_fail)
+        if callable(on_fail):
+            on_fail()
+        elif isinstance(on_fail, str) and ("(" in on_fail or "." in on_fail):
+            from terma.core.function_runner import execute_string
+            execute_string(core, on_fail)
 
     return success
 

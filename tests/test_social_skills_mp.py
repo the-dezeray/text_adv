@@ -134,7 +134,7 @@ class TestPersuadeEvent:
 
     def test_persuade_code_string_callback_executes(self):
         core = StubCore()
-        persuade(core, on_success="core.player.cash += 100")
+        persuade(core, roll=0.0, on_success="core.player.cash += 100")
         _invoke_proceed(core)
         assert core.player.cash == 100
 
