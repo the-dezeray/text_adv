@@ -25,4 +25,8 @@ from .challenge import challenge
 from .equip import equip
 from .gamble import gamble
 from .sidequest import sidequest
+from .persuade import persuade
+from .skills import learn_skill
+from .cast_ability import cast_ability
+from .faith import pray
 from .generators import (randomly_generate_weapons, randomly_generate_items,show_items)
