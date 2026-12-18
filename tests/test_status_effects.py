@@ -1,8 +1,7 @@
 """Tests for persistent player status effects."""
-import pytest
 
 from terma.objects.player import Player
-from terma.core.events.apply_effect import apply_effect, DURATION_TURNS
+from terma.core.events.apply_effect import apply_effect
 from terma.core.core import Core as CoreType
 
 
