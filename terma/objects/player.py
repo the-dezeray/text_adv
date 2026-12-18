@@ -75,10 +75,11 @@ class Player:
         self.active_effects = surviving
         return total_delta
     def trap_interaction(self, trap: dict):
-        # attempt escape
-        if trap != None:
-            logger.info(f"trap invalid -CURRENT CHAPTER - {self.chapter_id}")
-        pass
+        """Interact with a trap dict by applying damage via contact_with_trap."""
+        if isinstance(trap, dict):
+            self.contact_with_trap(trap.get("type", "fire"), trap.get("lvl", 1))
+        else:
+            logger.warning(f"trap_interaction received invalid trap: {trap}")
     def modify_attribute(self, property: str, amount: int, text: str = "") -> None:
         MODIFIABLE = {
             "hp", "max_hp", "exp", "level", "max_exp",

@@ -8,7 +8,7 @@ whisper:
         function : null
       - text: "wat do you have to offer."
         next_node: null
-        function : "show_shop(core = core)"
+        function : "shop(core=core)"
 
 silent_keeper:
   greeting: 
@@ -19,4 +19,4 @@ silent_keeper:
         function : null
       - text: "wat do you have to offer."
         next_node: null
-        function : "show_shop(core = core)"
+        function : "shop(core=core)"
