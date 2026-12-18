@@ -16,7 +16,7 @@ def stats_tab(player)-> Table:
     stats = {
         "󰛨 Health": player.hp,      # nf-md-heart
         "󰦝 Damage": player.attack,   # nf-md-sword
-        " Defence": player.defense, # nf-md-shield
+        " Defence": player.total_defense() if hasattr(player, "total_defense") else player.defense, # nf-md-shield
         "󰄽 Speed": player.speed,     # nf-md-run
         "󰔚 Luck": player.luck,       # nf-fa-clover
         "󰫍 EXP": player.exp         # nf-md-star_three_points

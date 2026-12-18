@@ -25,6 +25,7 @@ class Player:
         self.turn = dict.get("turn", False)
         self.agility = dict.get("agility", 0)
         self.armor = dict.get("armor", 0)
+        self.equipped = dict.get("equipped", None)  # name of equipped defensive weapon
         self.description = dict.get("description", "")
         self.skills = dict.get("skills", {})
         self.resistance = dict.get("resistance", {})
@@ -60,6 +61,26 @@ class Player:
         else:
             logger.error(f"Player attribute '{property}' not modifiable")
             
+    def equipped_weapon(self):
+        """Return the equipped defensive weapon, or None if it is not carried."""
+        if not self.equipped:
+            return None
+        wanted = str(self.equipped).strip().lower().replace(" ", "_")
+        for item in self.inventory.items:
+            if getattr(item, "type", None) != "weapon":
+                continue
+            if str(getattr(item, "name", "")).strip().lower().replace(" ", "_") == wanted:
+                return item
+        return None
+
+    def total_defense(self) -> int:
+        """Effective defense: base defense + armor stat + equipped weapon defence."""
+        total = (self.defense or 0) + (self.armor or 0)
+        weapon = self.equipped_weapon()
+        if weapon is not None:
+            total += getattr(weapon, "defence", 0) or 0
+        return total
+
     def add_basic_resistance(self):
         pass
 

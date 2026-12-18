@@ -20,5 +20,6 @@ from .chance_event import chance_event
 from .generators import show_items
 from .exit import exit_story
 from .challenge import challenge
+from .equip import equip
 from .gamble import gamble
 from .generators import (randomly_generate_weapons, randomly_generate_items,show_items)

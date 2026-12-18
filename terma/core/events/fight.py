@@ -54,6 +54,22 @@ EFFECT_DAMAGE: dict = {
 # How much vamperism heals the attacker (fraction of base damage)
 VAMPERISM_LEECH = 0.15
 
+# Defense mitigation: 4 % per defense point, capped at 75 %
+DEFENSE_MITIGATION_PER_POINT = 0.04
+MAX_MITIGATION = 0.75
+
+
+def effective_defense(defender) -> int:
+    """Total defense points: base defense + armor + equipped gear defence."""
+    total_defense = getattr(defender, "total_defense", None)
+    if callable(total_defense):
+        return total_defense()
+    total = (getattr(defender, "defense", 0) or 0) + (getattr(defender, "armor", 0) or 0)
+    equipped = getattr(defender, "equipped", None)
+    if equipped is not None:
+        total += getattr(equipped, "defence", 0) or 0
+    return total
+
 # ---------------------------------------------------------------------------
 # Initiative: speed + rng; haste/slow modify it
 # ---------------------------------------------------------------------------
@@ -82,9 +98,10 @@ def compute_damage(
         for eff in weapon.effects:
             bonus += EFFECT_DAMAGE.get(eff.value, 0)
 
-    # Defense mitigation (flat % reduction)
-    mitigation = defender.defense * 0.04  # 4% per defense point
-    dmg = int(dmg * (1 - min(mitigation, 0.5)))  # cap at 50%
+    # Defense mitigation (flat % reduction, includes armor + equipped shield)
+    mitigation = effective_defense(defender) * DEFENSE_MITIGATION_PER_POINT
+    mitigation = max(0.0, min(mitigation, MAX_MITIGATION))
+    dmg = int(dmg * (1 - mitigation))
 
     # Resistances (per-effect % reduction)
     for eff_name, res_pct in getattr(defender, "resistances", {}).items():
