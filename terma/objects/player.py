@@ -31,6 +31,10 @@ class Player:
         self.resistance = dict.get("resistance", {})
         self.defending = dict.get("defending", False)
         self.active_effects = list(dict.get("active_effects", []))
+        self.quests = {
+            k: (v.copy() if hasattr(v, "copy") else v)
+            for k, v in (dict.get("quests") or {}).items()
+        }
 
         self.inventory = Inventory(dict.get("inventory", []))
 
@@ -177,3 +181,52 @@ class Player:
         else:
             logger.error(f"Player attribute {key} not found")
             return None
+
+    def start_quest(self, name: str, goal: int | None = None, status: str = "active") -> dict:
+        """Start or update a quest. Returns the quest dict."""
+        if name in self.quests:
+            quest = self.quests[name]
+            if status:
+                quest["status"] = status
+            if goal is not None:
+                quest["goal"] = max(1, int(goal))
+            return quest
+        normalized_goal = max(1, int(goal)) if goal is not None else 1
+        self.quests[name] = {"status": status, "progress": 0, "goal": normalized_goal}
+        return self.quests[name]
+
+    def get_quest(self, name: str) -> dict | None:
+        """Return the quest dict if it exists, None otherwise."""
+        return self.quests.get(name)
+
+    def update_quest(self, name: str, status: str | None = None, progress: int | None = None) -> dict | None:
+        """Update quest status and/or progress. Returns the quest dict or None if not found."""
+        if name not in self.quests:
+            return None
+        quest = self.quests[name]
+        if status is not None:
+            quest["status"] = status
+        if progress is not None:
+            progress = max(0, int(progress))
+            quest["progress"] = progress
+            goal = quest["goal"]
+            if progress >= goal:
+                quest["status"] = "completed"
+        return quest
+
+    def advance_quest(self, name: str, amount: int = 1) -> dict | None:
+        """Advance quest progress. Returns the quest dict or None if not found."""
+        if name not in self.quests:
+            return None
+        quest = self.quests[name]
+        quest["progress"] = quest.get("progress", 0) + amount
+        goal = quest["goal"]
+        if quest["progress"] >= goal:
+            quest["status"] = "completed"
+        return quest
+
+    def is_quest_complete(self, name: str) -> bool:
+        """Return True if quest exists and is completed."""
+        if name not in self.quests:
+            return False
+        return self.quests[name]["status"] == "completed"
