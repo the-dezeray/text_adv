@@ -29,6 +29,8 @@ class Player:
         self.description = dict.get("description", "")
         self.skills = dict.get("skills", {})
         self.resistance = dict.get("resistance", {})
+        self.defending = dict.get("defending", False)
+        self.active_effects = list(dict.get("active_effects", []))
 
         self.inventory = Inventory(dict.get("inventory", []))
 
@@ -41,6 +43,37 @@ class Player:
         dict = self.__dict__.copy()
         dict["inventory"] = [item.to_dict() for item in self.inventory.items]
         return dict
+    
+    def is_dead(self) -> bool:
+        """Return True if player HP is 0 or below."""
+        return self.hp <= 0
+    
+    def add_effect(self, name: str, turns: int, per_turn: int = 0) -> None:
+        """Add or refresh a status effect."""
+        for eff in self.active_effects:
+            if eff["name"] == name:
+                eff["turns_left"] = max(eff["turns_left"], turns)
+                # Keep the stronger per-turn magnitude (more negative damage or
+                # higher healing wins over a weaker reapplication).
+                if abs(per_turn) > abs(eff["per_turn"]):
+                    eff["per_turn"] = per_turn
+                return
+        self.active_effects.append({"name": name, "turns_left": turns, "per_turn": per_turn})
+    
+    def tick_effects(self) -> int:
+        """Apply per-turn effects; returns total HP change this tick."""
+        total_delta = 0
+        surviving = []
+        for eff in self.active_effects:
+            if eff["turns_left"] <= 0:
+                continue  # expired, drop it
+            delta = eff.get("per_turn", 0)
+            total_delta += delta
+            # store reduced duration
+            eff["turns_left"] -= 1
+            surviving.append(eff)
+        self.active_effects = surviving
+        return total_delta
     def trap_interaction(self, trap: dict):
         # attempt escape
         if trap != None:

@@ -75,6 +75,14 @@ def apply_effect(core: "Core", effect: str = "frost", duration: str = "medium", 
     if hp_delta != 0:
         core.player.modify_attribute("hp", hp_delta, narrative)
 
+    # Persist status effects on the player
+    if hp_delta == 0:
+        # hp_delta==0 effect (e.g. stun, haste): full duration, no HP tick
+        core.player.add_effect(effect, turns=turn_count, per_turn=0)
+    elif turn_count > 1:
+        # Keep the immediate HP delta as the first tick, register ongoing effect
+        core.player.add_effect(effect, turns=turn_count - 1, per_turn=hp_delta)
+
     core.goto_next()
 
 

@@ -306,7 +306,14 @@ class Core:
         if not self.next_node:
             logger.error("No next node specified")
             return
-            
+        
+        # Tick player status effects at the start of goto_next
+        if getattr(self, 'player', None) is not None and hasattr(self.player, 'tick_effects'):
+            delta = self.player.tick_effects()
+            if delta != 0:
+                self.player.modify_attribute('hp', delta, 'status effects')
+                logger.info(f"Player status effects: {delta:+d} HP")
+
         logger.info(f"Going to next node: {self.next_node}")
         self.chapter_id = self.next_node
         self.continue_game()
