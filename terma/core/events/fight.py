@@ -387,7 +387,9 @@ def _resolve_player_action(core, state: CombatState, action: str, enemies: list,
             for e in alive_enemies:
                 # Single crit roll for this enemy
                 is_crit = random.random() * 100 <= weapon.crit
-                total = compute_damage(weapon.damage, player, e, weapon, is_crit=is_crit)
+                # Base damage includes weapon damage + player.dmg stat
+                base_damage = weapon.damage + (getattr(player, 'dmg', 0) or 0)
+                total = compute_damage(base_damage, player, e, weapon, is_crit=is_crit)
                 
                 # Check defending
                 if e.defending:
@@ -501,7 +503,9 @@ def _enemy_phase(core, state: CombatState, enemies: list, focus, on_victory, on_
                 return
             else:
                 state.add_log(f"[red]{e.name} failed to flee — you get a free hit![/red]")
-                total = compute_damage(player.attack, player, e)
+                # Player free hit uses player.attack + player.dmg
+                base_damage = player.attack + (getattr(player, 'dmg', 0) or 0)
+                total = compute_damage(base_damage, player, e)
                 e.hp -= total
                 state.add_log(f"You deal [bright_red]{total}[/bright_red] damage to {e.name} as they flee!")
     

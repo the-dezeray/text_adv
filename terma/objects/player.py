@@ -29,6 +29,8 @@ class Player:
         self.description = dict.get("description", "")
         self.skills = dict.get("skills", {})
         self.resistance = dict.get("resistance", {})
+        # Sync resistances attribute for combat compatibility
+        self.resistances = dict.get("resistances", self.resistance)
         self.defending = dict.get("defending", False)
         self.active_effects = list(dict.get("active_effects", []))
         self.quests = {
