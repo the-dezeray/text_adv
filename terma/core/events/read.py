@@ -50,6 +50,13 @@ def read(core:"Core", text_id: str = "ancient_scroll") -> None:
                 ui_text_panel(text=text)
                     )
                 core.console.print( Option(text="Proceed", func=lambda: core.goto_next()))
+                return
         else:
             logger.critical("No node found")
-            core.console.print( Option(text="Proceed", func=lambda: core.goto_next()))
+        core.console.print(ui_text_panel(text=f"You find nothing readable about '{text_id}'."))
+        core.console.print( Option(text="Proceed", func=lambda: core.goto_next(), next_node=core.next_node))
+    else:
+        logger.warning(f"read(): unknown text_id '{text_id}'")
+        core.console.clear_display()
+        core.console.print(ui_text_panel(text=f"You find nothing readable about '{text_id}'."))
+        core.console.print( Option(text="Proceed", func=lambda: core.goto_next(), next_node=core.next_node))
