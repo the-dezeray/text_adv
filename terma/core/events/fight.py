@@ -537,7 +537,7 @@ def _resolve_victory(
     on_victory: str | None,
     reward: REWARDS | None,
 ) -> None:
-    """Handle everything after a win: loot, XP, level-up, story hooks."""
+    """Handle everything after a win: loot, gold, XP, level-up, story hooks."""
     player: Player = core.player
     state.add_log("[bold green]Victory![/bold green]")
 
@@ -571,9 +571,20 @@ def _resolve_victory(
                     player.inventory.add(item)
                     dropped.append(item.name)
 
+    # --- Gold/cash drops ---
+    gold_drop = sum(random.randint(1, max(1, getattr(e, 'level', 1) or 1)) for e in all_enemies)
+    if gold_drop > 0:
+        player.modify_attribute('cash', gold_drop, 'combat victory')
+        state.add_log(f"Gained [yellow]{gold_drop}g[/yellow] gold")
+
+    # Build loot display string
     if dropped:
         loot_str = ", ".join(f"[yellow]{n}[/yellow]" for n in dropped)
+        if gold_drop > 0:
+            loot_str += f", [yellow]Gold: {gold_drop}g[/yellow]"
         core.console.print(ui_text_panel(text=f"Loot: {loot_str}"))
+    elif gold_drop > 0:
+        core.console.print(ui_text_panel(text=f"Loot: [yellow]Gold: {gold_drop}g[/yellow]"))
     else:
         core.console.print(ui_text_panel(text="The enemies dropped nothing."))
 

@@ -31,3 +31,4 @@ from .skills import learn_skill
 from .cast_ability import cast_ability
 from .faith import pray
 from .generators import (randomly_generate_weapons, randomly_generate_items,show_items)
+from .loot import random_loot
