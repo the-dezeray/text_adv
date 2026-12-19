@@ -54,6 +54,9 @@ def trigger_trap(core: "Core", type: str = "None", lvl: int = 1, text: str = "Yo
     core.console.print(TyperWritter(text=text))
 
     core.player.contact_with_trap(type, lvl)
+    if core.player.is_dead() and core.player.is_revivable():
+        core.player.revive()
+        core.console.print(ui_text_panel(text="[bold green]A revive charm shatters and pulls you back from the brink![/bold green]"))
     core.goto_next()
 
 

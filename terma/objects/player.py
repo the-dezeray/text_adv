@@ -138,6 +138,7 @@ class Player:
         # Type-specific secondary penalty  (negative = loss, positive = none here)
         secondary: dict = {
             "fire":     ("hp",      -int(base_damage * 0.5)),  # extra burn damage
+            "flames":   ("hp",      -int(base_damage * 0.5)),  # story alias for fire
             "poison":   ("mp",      -15),                       # drain MP
             "spike":    ("hp",      -int(base_damage * 0.25)), # bleed follow-up
             "electric": ("agility", -2),                        # slows
