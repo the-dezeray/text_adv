@@ -230,3 +230,11 @@ class Player:
         if name not in self.quests:
             return False
         return self.quests[name]["status"] == "completed"
+    
+    def apply_tank_mode(self) -> None:
+        """Apply tank mode bonuses: +50 max_hp, full heal, +5 defense, +5 armor."""
+        self.max_hp += 50
+        self.hp = self.max_hp
+        self.defense += 5
+        self.armor += 5
+        logger.info(f"Tank mode applied: max_hp={self.max_hp}, hp={self.hp}, defense={self.defense}, armor={self.armor}")

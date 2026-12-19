@@ -26,4 +26,14 @@ args = parser.parse_args()
 kwargs = {"menu": args.menu}
 if args.chapter:
     kwargs["chapter_id"] = int(args.chapter)
+if args.tank:
+    kwargs["tank"] = args.tank
+if args.mute:
+    kwargs["mute"] = args.mute
+if args.story:
+    kwargs["story"] = args.story
+if args.subchapter:
+    kwargs["subchapter"] = args.subchapter
+if args.event:
+    kwargs["event"] = args.event
 main(**kwargs)

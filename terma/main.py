@@ -45,6 +45,10 @@ def main(**kwargs) -> None:
         core = Core(sound_enabled=True)
         core.menu = config["menu"]
        
+        # Apply tank mode if configured
+        if config.get("tank") and hasattr(core.player, 'apply_tank_mode'):
+            core.player.apply_tank_mode()
+        
         core.rich_live_instance = 38
         core_items_list = config.keys()
         print(core_items_list)
