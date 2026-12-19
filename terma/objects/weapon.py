@@ -31,6 +31,7 @@ class WeaponItem(Item):
         super().__init__(type="weapon")
 
         self.name: Optional[str] = kwargs.get("name")
+        self.amount: int = kwargs.get("amount", 1)
         self.effects: List[EffectType] = self._parse_effects(kwargs.get("effects", []))
         self.defence: int = kwargs.get("defence", 0)
         self.damage: int = kwargs.get("damage", 0)
@@ -125,7 +126,9 @@ class WeaponFactory:
         args = cls.WEAPON_DICT.get(name)
         if args:
             logger.info(f"Generating weapon '{name}'")
-            return WeaponItem(**args)
+            weapon = WeaponItem(**args)
+            weapon.amount = max(1, int(amount)) if isinstance(amount, (int, float)) or str(amount).isdigit() else 1
+            return weapon
         else:
             logger.warning(f"Weapon '{name}' not found in weapon data.")
             return None
