@@ -270,8 +270,42 @@ class Core:
             "story_name": self.game_engine.story_name,
         }
         write_yaml_file(asset("saves","save_game.yaml"), game_state)
-    def load_story(story:Story):
-        ...
+    
+    def load_story(self, story) -> bool:
+        """Load a story file and optionally set the current node.
+        
+        Args:
+            story: Can be:
+                - dict with 'file_path'/'story'/'path' and optional 'current_node'
+                - str path to the story file
+                
+        Returns:
+            bool: True if story loaded successfully, False otherwise.
+        """
+        path = None
+        current = '0'
+        
+        if isinstance(story, dict):
+            path = story.get('file_path') or story.get('story') or story.get('path')
+            current = str(story.get('current_node', '0') or '0')
+        elif isinstance(story, str):
+            path = story
+            current = '0'
+        
+        if not path:
+            logger.error("load_story: no valid story path provided")
+            return False
+        
+        try:
+            if hasattr(self.game_engine, 'load_story_file') and callable(self.game_engine.load_story_file):
+                return self.game_engine.load_story_file(str(path), current_node=current)
+            else:
+                logger.error("load_story: game_engine.load_story_file not available")
+                return False
+        except Exception as e:
+            logger.error(f"load_story error: {e}")
+            return False
+    
     def continue_game(self) -> None:
         """Continue the game from the current state."""
         if self.chapter_id == "-1":
