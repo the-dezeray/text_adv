@@ -1,4 +1,5 @@
 from terma.ui.options import ui_text_panel
+from terma.util.logger import logger, event_logger
 from rich.panel import Panel
 from rich.text import Text
 from rich.align import Align
@@ -21,7 +22,15 @@ EFFECT_DATA: dict = {
     "regen":    ("\uf004", "green",      +20, "feel your wounds knitting together."),
     "haste":    ("\uf554", "cyan",        0,  "feel a surge of speed course through you."),
     "bless":    ("\uf005", "gold1",      +15, "feel divine energy fortify your body."),
+    "blindness": ("\uf06e", "grey50",     0,  "are blinded and cannot see."),
+    "charm":    ("\uf004", "magenta",     0,  "are charmed and cannot resist."),
+    "star_curse": ("\uf005", "blue",    -10,  "feel a cold celestial curse settle over you."),
+    "curse":    ("\uf005", "magenta",    -10,  "are afflicted by a lingering curse."),
+    "slow":     ("\uf252", "cyan",        0,  "feel your movements slow to a crawl."),
 }
+
+# Fallback metadata for story-defined effects not listed above (neutral, no HP loss)
+UNKNOWN_EFFECT_DATA = ("\uf005", "white", 0, "are affected by a strange effect.")
 
 DURATION_TURNS: dict = {
     "short":  1,
@@ -37,10 +46,15 @@ def apply_effect(core: "Core", effect: str = "frost", duration: str = "medium", 
     player.modify_attribute() so the HP delta is real.
     """
     effect = (effect or "frost").lower()
-    data = EFFECT_DATA.get(effect, EFFECT_DATA["frost"])
+    data = EFFECT_DATA.get(effect, UNKNOWN_EFFECT_DATA)
     icon, color, hp_delta, description = data
 
-    turn_count = DURATION_TURNS.get((duration or "medium").lower(), 3)
+    duration_key = duration.lower() if hasattr(duration, "lower") else duration
+    turn_count = DURATION_TURNS.get(duration_key or "medium", 3)
+    try:
+        turn_count = max(1, int(duration))
+    except (TypeError, ValueError):
+        pass
 
     # Use the caller-supplied narrative text if provided, otherwise use the
     # generic description from EFFECT_DATA.
@@ -87,5 +101,24 @@ def apply_effect(core: "Core", effect: str = "frost", duration: str = "medium", 
 
 
 def remove_effect(core: "Core", effect: str = "", duration: str = None, text: str = "") -> None:
+    """Remove a named status effect (or all effects when no name is given)."""
+    if core is None:
+        raise ValueError("Core is None")
+
+    player = core.player
+    target = str(effect or "").strip().lower()
+    effects = getattr(player, "active_effects", None)
+
+    if isinstance(effects, list):
+        if target:
+            player.active_effects = [
+                eff for eff in effects
+                if str(eff.get("name", "")).strip().lower() != target
+            ]
+        else:
+            player.active_effects = []
+
+    logger.info(f"remove_effect(): removed '{effect or 'all'}'")
+    core.console.clear_display()
     core.console.print(ui_text_panel(text=text or f"The {effect} effect fades."))
     core.goto_next()
