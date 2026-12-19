@@ -2,10 +2,24 @@
 import random
 from terma.util.logger import logger, event_logger
 from terma.ui.options import ui_text_panel, Option
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from terma.core.core import Core
+
+
+def _call_callback(core: "Core", callback: Any) -> None:
+    """Invoke a callable or executable code-string callback safely."""
+    if callback is None:
+        return
+    try:
+        if callable(callback):
+            callback()
+        elif isinstance(callback, str) and ("(" in callback or "." in callback):
+            from terma.core.function_runner import execute_string
+            execute_string(core, callback)
+    except Exception as exc:
+        logger.error(f"attempt_steal: callback error: {exc}")
 
 
 def _steal_chance(agility: int, luck: int) -> float:
@@ -57,8 +71,7 @@ def attempt_steal(
             msg = f"\U000F04E4 Success! You reach out and take what you need — nobody notices."
 
         core.console.print(ui_text_panel(text=msg))
-        if on_success:
-            on_success()
+        _call_callback(core, on_success)
     else:
         penalty = random.randint(8, 20)
         core.player.modify_attribute("hp", -penalty, "caught stealing")
@@ -71,7 +84,6 @@ def attempt_steal(
                 )
             )
         )
-        if on_fail:
-            on_fail()
+        _call_callback(core, on_fail)
 
     core.console.print(Option(text="Proceed", func=lambda: core.goto_next(), next_node=core.next_node))
