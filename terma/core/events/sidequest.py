@@ -80,3 +80,63 @@ def sidequest(
     core.console.print(
         Option(text="Decline", func=decline_func, next_node=core.next_node)
     )
+
+
+@event_logger
+def load_sidequest(
+    core: "Core",
+    quest_id: str = "",
+    objective: str = "",
+    reward_location_node=None,
+    goal: int | None = None,
+    text: str = "",
+    status: str = "active",
+    on_accept: Callable | str | None = None,
+    on_fail: Callable | str | None = None,
+) -> None:
+    """Offer a sidequest loaded from story YAML.
+
+    Accepts the story-friendly arguments
+    ``load_sidequest(quest_id='EchoingCrystals', objective='Find 3 Echoing
+    Crystals', reward_location_node='-2', core=core)``.  The quest goal is
+    inferred from the first number in ``objective`` (falling back to 1).
+    """
+    if core is None:
+        raise ValueError("Core is None")
+
+    quest_name = quest_id or "SideQuest"
+    if goal is None:
+        import re
+        match = re.search(r"\d+", str(objective or ""))
+        goal = int(match.group()) if match else 1
+    goal = max(1, int(goal))
+
+    display_text = text or f"New sidequest: {quest_name}"
+    if objective:
+        display_text += f"\n[dim]Objective: {objective}[/dim]"
+    display_text += f"\n[dim]Goal: {goal} objective(s)[/dim]"
+
+    core.console.clear_display()
+    core.console.print(ui_text_panel(text=display_text))
+
+    def accept_func():
+        quest = core.player.start_quest(quest_name, goal=goal, status=status)
+        if objective:
+            quest["objective"] = objective
+        if reward_location_node is not None:
+            quest["reward_location_node"] = reward_location_node
+        logger.info(f"load_sidequest '{quest_name}' accepted (goal={goal})")
+        _execute_callback(on_accept, core)
+        core.goto_next()
+
+    def decline_func():
+        logger.info(f"load_sidequest '{quest_name}' declined")
+        _execute_callback(on_fail, core)
+        core.goto_next()
+
+    core.console.print(
+        Option(text="Accept the quest", func=accept_func, next_node=core.next_node)
+    )
+    core.console.print(
+        Option(text="Decline", func=decline_func, next_node=core.next_node)
+    )

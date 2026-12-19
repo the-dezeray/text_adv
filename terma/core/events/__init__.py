@@ -25,7 +25,7 @@ from .exit import exit_story
 from .challenge import challenge
 from .equip import equip
 from .gamble import gamble
-from .sidequest import sidequest
+from .sidequest import sidequest, load_sidequest
 from .persuade import persuade
 from .skills import learn_skill
 from .cast_ability import cast_ability
