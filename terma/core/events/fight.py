@@ -617,7 +617,18 @@ def _resolve_victory(
 
 
 def _resolve_defeat(core, state: CombatState, on_defeat: str | None) -> None:
-    """Handle player death / run termination."""
+    """Handle player death / run termination, consuming a revive item if held."""
+    player: Player = core.player
+
+    # Automatic revive: consume a revive item and resume the fight at half HP
+    if hasattr(player, "is_revivable") and player.is_revivable():
+        player.revive()
+        state.add_log("[bold green]A revive item shatters and pulls you back from the brink![/bold green]")
+        core.console.print(ui_text_panel(text="[bold green]You were revived![/bold green]"))
+        core.in_fight = True
+        _start_round(core)
+        return
+
     state.add_log("[bold red]Defeat...[/bold red]")
     core.in_fight = False
 
