@@ -66,14 +66,26 @@ def bolders(core):
     core.goto_next()
 
 
+def loose_rock(core):
+    """Loose rock event: peer under a loose rock before moving on."""
+    core.console.print(ui_text_panel(text="You lift the loose rock and peer into the dark gap beneath it."))
+    core.goto_next()
+
+
 @event_logger
 def explore(core=None, area=None, text: str = ""):
     """Handles exploration logic for different areas."""
+    if core is None:
+        raise ValueError("Core is None")
+    if text:
+        core.console.print(ui_text_panel(text=text))
     areas = {
         "creek": lambda: creek(core),
         "swamp": lambda: swamp(core),
         "webs": lambda: webs(core),
         "bolders": lambda: bolders(core),
+        "boulders": lambda: bolders(core),
+        "loose_rock": lambda: loose_rock(core),
     }
 
     if area in areas:
